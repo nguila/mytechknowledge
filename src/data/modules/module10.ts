@@ -1004,5 +1004,115 @@ spec:
         'Operators (Spark, Flink, Strimzi) encapsulam operações complexas em CRDs declarativos.',
       ],
     },
+    {
+      id: 'mod10-cap11',
+      number: '11',
+      title: 'Segurança e Extensibilidade Kubernetes: RBAC, PSS, CRDs e Helm',
+      subtitle: 'Least privilege com Role/ClusterRole, Pod Security Standards (Restricted), Custom Resource Definitions, Operator Pattern e Helm Charts.',
+      definition: [
+        'A segurança e extensibilidade no Kubernetes assentam em três pilares: controlo de autorização granular via RBAC (Role-Based Access Control), endurecimento de execução dos contentores via Pod Security Standards (PSS) e extensão declarativa da API nativa através de CRDs (Custom Resource Definitions), Operators e empacotamento parametrizado com Helm.',
+      ],
+      theory: [
+        'O RBAC do Kubernetes é puramente aditivo (não existem regras `Deny` explícitas): um sujeito (`User`, `Group` ou `ServiceAccount` de um Pod) começa sem permissões e recebe apenas ações (`get`, `list`, `watch`, `create`, `patch`) sobre recursos específicos ligados por um `RoleBinding` (escopo de Namespace) ou `ClusterRoleBinding` (todo o cluster).',
+        'Já o Operator Pattern combina CRDs (novos tipos YAML no `kube-apiserver`, como `PostgresCluster` ou `K10 Policy`) com um Controlador dedicado em execução no cluster que observa esses CRDs e automatiza tarefas operacionais de Dia-2 (backups, upgrades sem downtime, failover).',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod10-cap11-sub01',
+          title: 'Pod Security Standards (Privileged, Baseline, Restricted)',
+          content: [
+            'Privileged: sem restrições (apenas para daemons CNI/CSI do sistema).',
+            'Baseline: bloqueia privilégios óbvios (`privileged: true`, `hostNetwork`, `hostPID`).',
+            'Restricted: padrão recomendado para produção aplicacional — obriga `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]` e perfil `seccompProfile: RuntimeDefault`.',
+          ],
+        },
+        {
+          id: 'mod10-cap11-sub02',
+          title: 'Helm Charts e Gestão de Releases',
+          content: [
+            'Helm empacota múltiplos manifestos Kubernetes (Deployments, Services, RBAC, NetworkPolicies) com templates Go e ficheiros `values.yaml` por ambiente (dev/staging/prod), mantendo histórico de revisões para rollbacks instantâneos (`helm rollback`).',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Cadeia de segurança de admissão no `kube-apiserver`: Autenticação (OIDC/Token) -> Autorização (RBAC) -> Admission Control (Pod Security Admission / Kyverno) -> Persistência no `etcd`.',
+        ],
+        components: [
+          {
+            name: 'RBAC & ServiceAccounts',
+            role: 'Restringe cada Pod e utilizador apenas aos recursos estritamente necessários no seu namespace.',
+            details: 'Desativar `automountServiceAccountToken` em Pods que não comunicam com o API Server.',
+          },
+          {
+            name: 'Pod Security Admission / Kyverno',
+            role: 'Rejeita na admissão qualquer Pod que tente correr como `root` ou montar volumes do nó host.',
+            details: 'Aplicado por labels de namespace (`pod-security.kubernetes.io/enforce: restricted`).',
+          },
+        ],
+      },
+      usageExamples: [
+        'Configuração de Namespace restrito com Pod Security Restricted e Role RBAC mínima para pipeline CI/CD.',
+      ],
+      codeExamples: [
+        {
+          title: 'RBAC Mínimo + Pod Security Standard Restricted (YAML)',
+          language: 'yaml',
+          explanation:
+            'Aplica perfil de segurança `restricted` no namespace `payments` e concede ao ServiceAccount apenas leitura/atualização de Deployments nesse namespace.',
+          code: `apiVersion: v1
+kind: Namespace
+metadata:
+  name: payments
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer-minimal
+  namespace: payments
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bind-ci-deployer
+  namespace: payments
+subjects:
+  - kind: ServiceAccount
+    name: ci-deployer
+    namespace: payments
+roleRef:
+  kind: Role
+  name: deployer-minimal
+  apiGroup: rbac.authorization.k8s.io`,
+        },
+      ],
+      advantages: [
+        'Contenção de blast radius por namespace e padronização automatizada de operações complexas via Operators e Helm.',
+      ],
+      limitations: [
+        'Políticas `restricted` sem planeamento quebram imagens de terceiros legadas que escrevem no filesystem raiz ou correm como UID 0.',
+      ],
+      bestPractices: [
+        'Nunca atribuir `cluster-admin` a contas de CI/CD ou Operators aplicacionais; usar `Roles` por namespace.',
+        'Ativar `pod-security.kubernetes.io/enforce: restricted` em todos os namespaces de aplicações.',
+      ],
+      enterpriseUseCases: [
+        'Clusters multi-tenant onde dezenas de equipas partilham o mesmo plano de controlo Kubernetes sob isolamento RBAC e NetworkPolicy.',
+      ],
+      relatedTechnologies: [
+        { name: 'Helm / Kyverno / OPA Gatekeeper', relationship: 'Ferramentas padrão de empacotamento e Policy-as-Code no Kubernetes.' },
+      ],
+      summary: [
+        'RBAC no Kubernetes é aditivo e deve seguir o princípio do menor privilégio com `Role`/`RoleBinding` por namespace.',
+        'Pod Security Standards (`restricted`), CRDs/Operators e Helm formam a base de produção segura e extensível.',
+      ],
+    },
   ],
 };

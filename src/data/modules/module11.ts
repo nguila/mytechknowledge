@@ -810,5 +810,96 @@ ORDER BY deploys_per_week DESC;`,
         'Usar percentis para Lead Time e nunca utilizar métricas de pipeline para avaliação individual punitiva.',
       ],
     },
+    {
+      id: 'mod11-cap10',
+      number: '10',
+      title: 'DevSecOps, Supply Chain Security e Gestão de Terraform State',
+      subtitle: 'Shift-Left Security (SAST, Secret Scanning, Trivy, SBOM, Cosign) e operação segura de State remoto Terraform com locking e Drift Detection.',
+      definition: [
+        'DevSecOps integra controlos contínuos e automatizados de segurança diretamente nas fases de desenvolvimento e entrega (Shift-Left), protegendo tanto o código aplicacional como a cadeia de fornecimento de artefactos (Software Supply Chain: dependências, imagens Docker, SBOM e assinaturas criptográficas).',
+        'No domínio de Infraestrutura como Código, a gestão enterprise de Terraform State garante consistência atómica entre os ficheiros `.tf` em Git e os recursos reais na cloud através de backends remotos encriptados, bloqueio concorrente (State Locking) e deteção contínua de desvios (Drift Detection).',
+      ],
+      theory: [
+        'Ataques modernos visam frequentemente a Supply Chain (dependências comprometidas em PyPI/npm, segredos esquecidos em commits Git ou imagens base com CVEs críticos). Um pipeline DevSecOps automatizado bloqueia código antes do merge usando Secret Scanning (Gitleaks), SAST (Semgrep/SonarQube), SCA + SBOM (Software Bill of Materials em CycloneDX/SPDX) e assinatura sem-chave (Keyless Signing) de imagens via Sigstore Cosign por digest SHA-256.',
+        'Em Terraform, o ficheiro `terraform.tfstate` mapeia IDs reais de recursos e pode conter atributos sensíveis em texto claro: nunca deve ser commitado no Git nem guardado localmente na máquina do engenheiro.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod11-cap10-sub01',
+          title: 'Camadas de Segurança no Pipeline CI/CD',
+          content: [
+            '1. Pre-commit & PR: Secret Scanning (Gitleaks/TruffleHog) + SAST.',
+            '2. Build & Package: Geração de SBOM (Syft) + Scan de CVEs em SO/bibliotecas (Trivy) bloqueando CVEs `CRITICAL` com correção disponível.',
+            '3. Attestation & Admission: Assinatura da imagem no Registry (Cosign) verificada no Kubernetes por Admission Controller (Kyverno) antes de permitir o Pod arrancar.',
+          ],
+        },
+        {
+          id: 'mod11-cap10-sub02',
+          title: 'Remote Backend, Locking e Drift Detection no Terraform',
+          content: [
+            'Configurar um backend remoto versionado e encriptado (ex.: S3 com `use_lockfile = true` / DynamoDB locking ou Azure Storage Blob com lease automático) impede que dois pipelines executem `terraform apply` em simultâneo e corrompam a infraestrutura.',
+            'Executar `terraform plan -detailed-exitcode` agendado deteta alterações manuais feitas diretamente na consola cloud (Configuration Drift).',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Pipeline DevSecOps: Commit -> Gitleaks/SAST -> Build Imagem -> Trivy + SBOM -> Cosign Sign -> Verificação Kyverno no Cluster; em paralelo, IaC protegido por Remote State Locking.',
+        ],
+        components: [
+          {
+            name: 'SBOM & Cosign Attestation',
+            role: 'Regista inventário completo de dependências (CycloneDX) e prova criptograficamente a origem do build.',
+            details: 'Permite responder em minutos quais serviços usam uma biblioteca afetada por um novo CVE zero-day.',
+          },
+          {
+            name: 'Terraform Remote State + Lock',
+            role: 'Armazena estado cifrado com controlo de concorrência exclusivo durante `plan`/`apply`.',
+            details: 'Combinar com OIDC Federation (sem chaves IAM estáticas no CI).',
+          },
+        ],
+      },
+      usageExamples: [
+        'Etapas de verificação Trivy + SBOM + assinatura Cosign num pipeline e configuração segura de Remote State Terraform.',
+      ],
+      codeExamples: [
+        {
+          title: 'Auditoria de Imagem OCI (Trivy + SBOM + Cosign) em Pipeline CI',
+          language: 'bash',
+          explanation:
+            'Analisa vulnerabilidades críticas na imagem compilada por digest imutável, gera SBOM SPDX e assina a imagem.',
+          code: `IMAGE_DIGEST="ghcr.io/empresa/orders-api@sha256:9f86d081884c7d659a2feaa0c55ad015"
+
+# 1. Bloquear build se houver CVEs HIGH/CRITICAL com patch disponível
+trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE_DIGEST"
+
+# 2. Gerar SBOM (Software Bill of Materials) para auditoria e rastreabilidade
+trivy image --format cyclonedx --output sbom-orders-api.json "$IMAGE_DIGEST"
+
+# 3. Assinar artefacto por digest com Sigstore Cosign (OIDC keyless em CI)
+cosign sign --yes "$IMAGE_DIGEST"`,
+        },
+      ],
+      advantages: [
+        'Deteta falhas de segurança enquanto ainda custam minutos para corrigir e garante proveniência verificável de tudo o que corre em produção.',
+      ],
+      limitations: [
+        'Scans mal calibrados que bloqueiam builds por CVEs irrelevantes sem fix disponível geram frustração e tentativas de bypass.',
+      ],
+      bestPractices: [
+        'Autenticar pipelines CI/CD na cloud via OIDC Federation (credenciais temporárias por execução) em vez de secrets estáticos.',
+        'Separar Terraform States por ambiente e domínio de falha (ex.: `network/prod`, `eks/prod`, `app/prod`) para limitar blast radius.',
+      ],
+      enterpriseUseCases: [
+        'Conformidade com requisitos europeus CRA/NIS2/DORA exigindo inventário SBOM e integridade comprovada da cadeia de entrega.',
+      ],
+      relatedTechnologies: [
+        { name: 'Trivy / Sigstore Cosign / Kyverno / OpenTofu', relationship: 'Pilha padrão open-source de segurança da cadeia de entrega.' },
+      ],
+      summary: [
+        'DevSecOps automatiza deteção de segredos, SAST, SBOM e assinatura Cosign antes da admissão em produção.',
+        'Terraform State deve residir sempre em backend remoto cifrado, versionado e com State Locking ativo.',
+      ],
+    },
   ],
 };

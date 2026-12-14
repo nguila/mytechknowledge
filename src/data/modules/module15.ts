@@ -827,5 +827,109 @@ $unprotected | Select-Object Name, @{N='Cluster';E={($_ | Get-Cluster).Name}}, N
         'Priorizar triagem por criticidade de negócio (Tier), preservar evidências de testes e controlar alterações de retenção fecha o ciclo de governança.',
       ],
     },
+    {
+      id: 'mod15-cap09',
+      number: '09',
+      title: 'Runbooks-as-Code e Automação de DR com Ansible e APIs REST',
+      subtitle: 'Orquestração versionada em Git, playbooks idempotentes de Failover/Verificação, alteração automatizada de DNS e relatórios de auditoria.',
+      definition: [
+        'Runbooks-as-Code transforma procedimentos manuais estáticos (documentos Word/PDF frequentemente desatualizados) em código executável versionado em Git (Ansible Playbooks, scripts Python/PowerShell e módulos Terraform), permitindo disparar testes paralelos, validações de RPO/RTO e passos de Failover com repetibilidade e registo automático de auditoria.',
+      ],
+      theory: [
+        'Durante uma crise grave às 03:00 da madrugada, copiar e colar dezenas de comandos manualmente sob stress conduz inevitavelmente a erros de sintaxe, passos omitidos ou execução fora de ordem. Ao codificar o plano de DR em playbooks Ansible idempotentes (onde correr o playbook duas vezes deixa o sistema no mesmo estado desejado), toda a sequência — quebrar SnapMirror, promover réplica PostgreSQL, atualizar registo DNS GSLB e correr smoke tests HTTP — executa em segundos com log completo.',
+        'A mesma automação serve para validações diárias sem impacto: consultar APIs REST da Veeam/Rubrik/NetApp para verificar SLA, cruzar com inventário e gerar evidências auditáveis.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod15-cap09-sub01',
+          title: 'Princípios de Desenho de Runbooks-as-Code',
+          content: [
+            '1. Modo Check / Dry-Run (`--check`): todo o playbook DR deve validar pré-requisitos (conectividade, espaço livre no destino, snapshots recentes disponíveis) antes de aplicar mudanças destrutivas.',
+            '2. Human-in-the-Loop Gate: passos irreversíveis de produção (ex.: Break SnapMirror + troca de DNS público) devem exigir confirmação explícita ou aprovação no pipeline para prevenir ativações acidentais por falsos positivos.',
+            '3. Armazenamento Resiliente: o repositório Git e o runner de automação de DR têm de estar hospedados fora do datacenter primário (ou replicados no site DR) para continuarem acessíveis se o site principal cair.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Controlador de Automação DR (no Site Secundário / Cloud) lendo Runbooks em Git e invocando APIs de Storage (ONTAP), Backup (Veeam/Kasten), DNS e Smoke Tests.',
+        ],
+        components: [
+          {
+            name: 'Ansible Automation / Git Runner (Site DR)',
+            role: 'Executa playbooks idempotentes por ordem de dependências Tier 0 -> Tier 1.',
+            details: 'Não pode depender de servidores no site primário para arrancar.',
+          },
+          {
+            name: 'Verification & Evidence Collector',
+            role: 'Executa probes HTTP/SQL após promoção e exporta JSON/HTML assinado com timestamps reais de RTO.',
+            details: 'Substitui capturas de ecrã manuais em auditorias ISO 22301/DORA.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Playbook Ansible automatizado para verificar RPO do SnapMirror, criar clone de teste no DR e validar saúde aplicacional.',
+      ],
+      codeExamples: [
+        {
+          title: 'Playbook Ansible de Teste Paralelo DR e Validação Automatizada (YAML)',
+          language: 'yaml',
+          explanation:
+            'Verifica atraso de replicação NetApp ONTAP via API REST, cria um FlexClone isolado para exercício DR e valida resposta da aplicação sem tocar na produção.',
+          code: `---
+- name: Exercicio Automatizado de Validacao DR (Bubble Test)
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ontap_host: "https://dr-cluster.corp.local"
+    max_rpo_seconds: 900
+
+  tasks:
+    - name: 1. Consultar estado e Lag RPO da relacao SnapMirror via API ONTAP
+      ansible.builtin.uri:
+        url: "{{ ontap_host }}/api/snapmirror/relationships?destination.path=svm_dr:vol_erp_dr"
+        user: "{{ lookup('env', 'ONTAP_USER') }}"
+        password: "{{ lookup('env', 'ONTAP_PASS') }}"
+        force_basic_auth: true
+        validate_certs: true
+      register: sm_status
+
+    - name: 2. Garantir que o RPO observado cumpre o SLA antes do teste
+      ansible.builtin.assert:
+        that:
+          - sm_status.json.records[0].healthy | bool
+          - sm_status.json.records[0].lag_duration_sec <= max_rpo_seconds
+        fail_msg: "RPO excedido ou relacao SnapMirror degradada!"
+
+    - name: 3. Validar endpoint de saude na bolha DR apos arranque ordenado
+      ansible.builtin.uri:
+        url: "https://erp-bubble.dr.corp.local/healthz"
+        status_code: 200
+        timeout: 15
+      retries: 6
+      delay: 10`,
+        },
+      ],
+      advantages: [
+        'Elimina documentação morta, reduz erros humanos em crises reais e automatiza recolha de evidências para reguladores.',
+      ],
+      limitations: [
+        'Exige manutenção contínua sempre que a arquitetura aplicacional muda e gestão cuidadosa de credenciais de emergência (Break-Glass Vault) no site DR.',
+      ],
+      bestPractices: [
+        'Alojar um espelho offline/secundário do repositório Git de Runbooks e do servidor Ansible/Terraform diretamente dentro da infraestrutura DR.',
+        'Usar sempre passos de verificação explícitos (`assert`) antes e depois de cada fase crítica de failover.',
+      ],
+      enterpriseUseCases: [
+        'Equipas SRE/Platform automatizando testes mensais de DR em bolha isolada com emissão automática de relatórios de conformidade.',
+      ],
+      relatedTechnologies: [
+        { name: 'Ansible / Terraform / Veeam Recovery Orchestrator', relationship: 'Motores complementares de automação de infraestrutura e planos DR.' },
+      ],
+      summary: [
+        'Runbooks-as-Code convertem planos DR em playbooks testáveis, idempotentes e auditáveis em Git.',
+        'O controlador e os runbooks devem residir fora do domínio de falha do datacenter primário.',
+      ],
+    },
   ],
 };

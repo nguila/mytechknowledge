@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChapterReaderView } from './components/ChapterReaderView';
 import { DashboardView } from './components/DashboardView';
 import { Header } from './components/Header';
@@ -10,20 +10,23 @@ import { SearchResult } from './types/knowledge';
 
 type ViewMode =
   | { type: 'dashboard' }
-  | { type: 'module'; moduleId: string }
+  | { type: 'module'; moduleId: string; tab?: 'chapters' | 'setup' }
   | { type: 'chapter'; moduleId: string; chapterId: string; subtopicId?: string }
   | { type: 'search'; query: string };
 
 function parseHash(): ViewMode {
   const hash = window.location.hash.replace(/^#\/?/, '');
   if (!hash) return { type: 'dashboard' };
-  const [modId, chapId] = hash.split('/');
+  const [modId, subId] = hash.split('/');
   const mod = MODULE_MAP[modId];
   if (!mod) return { type: 'dashboard' };
-  if (chapId && mod.chapters.some((c) => c.id === chapId)) {
-    return { type: 'chapter', moduleId: mod.id, chapterId: chapId };
+  if (subId === 'setup') {
+    return { type: 'module', moduleId: mod.id, tab: 'setup' };
   }
-  return { type: 'module', moduleId: mod.id };
+  if (subId && mod.chapters.some((c) => c.id === subId)) {
+    return { type: 'chapter', moduleId: mod.id, chapterId: subId };
+  }
+  return { type: 'module', moduleId: mod.id, tab: 'chapters' };
 }
 
 export default function App() {
@@ -60,7 +63,18 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const prevRouteRef = useRef<string>('');
+
   useEffect(() => {
+    const routeKey =
+      view.type === 'module'
+        ? `module:${view.moduleId}`
+        : view.type === 'chapter'
+        ? `chapter:${view.moduleId}:${view.chapterId}:${view.subtopicId ?? ''}`
+        : view.type === 'search'
+        ? `search:${view.query}`
+        : 'dashboard';
+
     if (view.type === 'chapter' && view.subtopicId) {
       const targetId = view.subtopicId;
       window.setTimeout(() => {
@@ -69,9 +83,10 @@ export default function App() {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 60);
-    } else {
+    } else if (routeKey !== prevRouteRef.current) {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+    prevRouteRef.current = routeKey;
   }, [view]);
 
   const navigateDashboard = () => {
@@ -79,9 +94,9 @@ export default function App() {
     setView({ type: 'dashboard' });
   };
 
-  const navigateModule = (moduleId: string) => {
-    window.location.hash = `#/${moduleId}`;
-    setView({ type: 'module', moduleId });
+  const navigateModule = (moduleId: string, tab: 'chapters' | 'setup' = 'chapters') => {
+    window.location.hash = tab === 'setup' ? `#/${moduleId}/setup` : `#/${moduleId}`;
+    setView({ type: 'module', moduleId, tab });
   };
 
   const navigateChapter = (moduleId: string, chapterId: string, subtopicId?: string) => {
@@ -123,6 +138,7 @@ export default function App() {
       <div className="flex min-h-[calc(100vh-4rem)]">
         <Sidebar
           activeModuleId={activeModule?.id ?? null}
+          activeModuleTab={view.type === 'module' ? view.tab ?? 'chapters' : undefined}
           activeChapterId={activeChapter?.id ?? null}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
@@ -146,7 +162,10 @@ export default function App() {
 
           {view.type === 'module' && activeModule && (
             <ModuleOverviewView
+              key={activeModule.id}
               module={activeModule}
+              initialTab={view.tab ?? 'chapters'}
+              onTabChange={(tab) => navigateModule(activeModule.id, tab)}
               onBackToDashboard={navigateDashboard}
               onSelectChapter={(chapterId, subtopicId) =>
                 navigateChapter(activeModule.id, chapterId, subtopicId)

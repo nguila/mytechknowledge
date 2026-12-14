@@ -955,5 +955,105 @@ kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 \\
         'O padrão Saga substitui transações distribuídas bloqueantes por sequências de eventos e compensações.',
       ],
     },
+    {
+      id: 'mod03-cap11',
+      number: '11',
+      title: 'Evolução de Schemas no Schema Registry e Kafka Tiered Storage',
+      subtitle: 'Compatibilidade Backward/Forward/Full (Avro/Protobuf), KIP-405 Tiered Storage em S3 e otimização de custo/retenção.',
+      definition: [
+        'A gestão formal de evolução de esquemas no Confluent/Karapace Schema Registry impede que produtores publiquem alterações incompatíveis que quebrem consumidores downstream em produção, enquanto o Kafka Tiered Storage (KIP-405) desacopla computação de armazenamento movendo segmentos de log fechados para Object Storage (S3/GCS/Azure Blob).',
+      ],
+      theory: [
+        'Num ecossistema assíncrono com dezenas de produtores e consumidores independentes, alterar o tipo de um campo ou remover uma coluna obrigatória sem validação causa falhas em cadeia na desserialização. O Schema Registry impõe contratos verificando cada novo registo de esquema face às regras configuradas antes de o produtor enviar mensagens.',
+        'Paralelamente, reter 90 dias ou 3 anos de eventos diretamente nos discos NVMe/EBS dos Brokers Kafka exige escalar nós apenas por espaço em disco (desperdiçando CPU/RAM) e torna a substituição de um broker morto lenta devido à cópia de terabytes entre réplicas. O Tiered Storage copia assincronamente segmentos selados para S3, mantendo apenas as últimas horas em NVMe local para leituras em tempo real.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod03-cap11-sub01',
+          title: 'Modos de Compatibilidade no Schema Registry',
+          content: [
+            'BACKWARD (padrão): novos consumidores conseguem ler dados escritos com esquemas antigos (ex.: adicionar campo opcional com `default`, ou remover campo). Exige atualizar Consumidores antes de Produtores.',
+            'FORWARD: consumidores antigos conseguem ler dados escritos com o novo esquema (ex.: adicionar campo ignorado pelos antigos, ou remover campo opcional). Exige atualizar Produtores primeiro.',
+            'FULL: garante simultaneamente Backward e Forward (apenas adição/remoção de campos opcionais com valor `default`), permitindo atualizar produtores e consumidores em qualquer ordem.',
+          ],
+        },
+        {
+          id: 'mod03-cap11-sub02',
+          title: 'Arquitetura KIP-405 (RemoteLogManager)',
+          content: [
+            'Os ficheiros `.log` e índices do segmento ativo permanecem no disco local; assim que o segmento roda (ex.: 1 GB ou `segment.ms`), o `RemoteLogManager` envia-o para o Object Storage via `RemoteStorageManager` mantendo na cache local apenas a janela configurada (`local.retention.ms`).',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo com validação de schema ID embutido no payload (5 bytes de magic+ID) e descarregamento de segmentos históricos para Object Storage S3.',
+        ],
+        components: [
+          {
+            name: 'Schema Registry (Avro / Protobuf)',
+            role: 'Valida compatibilidade de versão e mapeia `schemaId` compacto (4 bytes) evitando enviar o JSON do esquema em cada mensagem.',
+            details: 'Suporta modos `BACKWARD_TRANSITIVE` e `FULL_TRANSITIVE` validando contra todas as versões históricas.',
+          },
+          {
+            name: 'Remote Storage Manager (Tiered Storage)',
+            role: 'Transfere segmentos fechados para S3 e serve leituras históricas (replay Kappa) sem saturar a Page Cache do disco local.',
+            details: 'Acelera recuperação de brokers porque apenas a retenção local é replicada via ISR.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Evolução segura de um evento Avro adicionando um campo opcional e configuração de compatibilidade FULL_TRANSITIVE via API REST.',
+      ],
+      codeExamples: [
+        {
+          title: 'Validação de Compatibilidade Avro e Configuração de Schema Registry',
+          language: 'json',
+          explanation:
+            'Esquema Avro compatível `FULL` adicionando o campo `currency_rate` com valor `default`, garantindo leitura segura por consumidores antigos e novos.',
+          code: `{
+  "type": "record",
+  "name": "PaymentAuthorized",
+  "namespace": "pt.empresa.payments.v1",
+  "fields": [
+    { "name": "payment_id", "type": "string" },
+    { "name": "amount_cents", "type": "long" },
+    { "name": "currency", "type": "string", "default": "EUR" },
+    { "name": "fx_rate", "type": ["null", "double"], "default": null }
+  ]
+}`,
+        },
+      ],
+      comparisonTable: {
+        title: 'Regras de Compatibilidade e Ordem de Deploy',
+        headers: ['Modo', 'Alterações Permitidas', 'Ordem Obrigatória de Upgrade'],
+        rows: [
+          ['BACKWARD', 'Adicionar campo c/ default; remover qualquer campo', 'Atualizar Consumidores primeiro'],
+          ['FORWARD', 'Adicionar qualquer campo; remover campo c/ default', 'Atualizar Produtores primeiro'],
+          ['FULL', 'Apenas adicionar/remover campos com default', 'Qualquer ordem (Produtores ou Consumidores)'],
+          ['NONE', 'Qualquer alteração (sem proteção)', 'Risco de quebra em produção'],
+        ],
+      },
+      advantages: [
+        'Evolução zero-downtime de contratos de eventos e redução dramática do custo de armazenamento de longo prazo no Kafka.',
+      ],
+      limitations: [
+        'Leituras históricas remotas no Tiered Storage têm latência superior às leituras em Page Cache/NVMe (embora não afetem consumidores em tempo real).',
+      ],
+      bestPractices: [
+        'Configurar `FULL_TRANSITIVE` ou `BACKWARD_TRANSITIVE` em tópicos corporativos críticos partilhados por múltiplas equipas.',
+        'Nunca reutilizar nomes de tópicos nem alterar o tipo de um campo existente (ex.: `int` -> `string`); criar um campo novo ou nova versão major do tópico.',
+      ],
+      enterpriseUseCases: [
+        'Plataformas de eventos em arquitetura Kappa mantendo 2 anos de histórico reprocessável diretamente no Kafka com custo S3.',
+      ],
+      relatedTechnologies: [
+        { name: 'Apache Avro / Protobuf / Karapace', relationship: 'Formatos binários fortemente tipados e alternativa open-source de Schema Registry.' },
+      ],
+      summary: [
+        'Schema Registry com `BACKWARD`/`FULL` protege consumidores contra quebras de serialização.',
+        'Tiered Storage separa retenção histórica barata (S3) da performance de baixa latência em disco local (NVMe).',
+      ],
+    },
   ],
 };

@@ -1060,5 +1060,104 @@ jobs:
         'Ambientes efémeros por Pull Request garantem validação isolada antes de tocar na produção.',
       ],
     },
+    {
+      id: 'mod02-cap12',
+      number: '12',
+      title: 'Orquestração Moderna e Data Modeling (Airflow/Dagster + dbt)',
+      subtitle: 'Grafos acíclicos dirigidos (DAGs), idempotência, backfills, ativos declarativos (Data-Aware Scheduling) e modelação incremental em dbt.',
+      definition: [
+        'A dupla Orquestrador + Ferramenta de Transformação estrutura a engenharia de dados moderna: orquestradores (Apache Airflow, Dagster, Prefect) coordenam dependências, janelas temporais, retries e execução distribuída entre sistemas externos, enquanto o dbt (Data Build Tool) gere as transformações SQL modulares, testes e linhagem dentro do motor analítico.',
+      ],
+      theory: [
+        'Regra de ouro de qualquer DAG analítico: Idempotência. Executar a tarefa para a partição `2026-11-18` uma vez ou dez vezes seguidas (por retry ou backfill) deve produzir exatamente o mesmo estado na tabela destino, sem duplicar registos — usando `MERGE`, `INSERT OVERWRITE` por partição ou `DELETE + INSERT` dentro da mesma transação.',
+        'Orquestradores de nova geração (como Dagster ou Airflow Datasets) evoluíram de agendamento puramente temporal ("correr às 03:00") para Data-Aware Scheduling (Asset-based): os modelos são declarados como ativos de dados com dependências explícitas, disparando transformações downstream apenas quando os ativos upstream são materializados com sucesso.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod02-cap12-sub01',
+          title: 'Materializações em dbt: View, Table, Ephemeral e Incremental',
+          content: [
+            'View: sem custo de storage, recalcula a query a cada consulta (bom para camadas staging leves).',
+            'Table: materializa fisicamente no DW a cada run (leitura rápida para Gold/BI, caro se a tabela crescer para bilhões de linhas).',
+            'Incremental (`is_incremental()`): processa apenas novas linhas desde o último watermark de timestamp, usando estratégias `merge`, `append` ou `delete+insert` com `lookback window` para absorver dados atrasados.',
+          ],
+        },
+        {
+          id: 'mod02-cap12-sub02',
+          title: 'Separação Control Plane vs. Compute Plane',
+          content: [
+            'Nunca processar milhões de linhas em memória Pandas dentro de um worker do Airflow! O Airflow deve atuar estritamente como Control Plane leve que dispara e monitoriza jobs no motor de computação adequado (Spark, dbt/Snowflake, Trino, KubernetesPodOperator).',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo integrado onde o Orquestrador ingere dados para Staging/Bronze e invoca o `dbt build` para materializar camadas Silver/Gold com testes em linha.',
+        ],
+        components: [
+          {
+            name: 'Scheduler & Executor (Airflow / Dagster)',
+            role: 'Avalia dependências DAG/Asset, gere pools de concorrência e dispara execuções com parâmetros de intervalo (`logical_date`).',
+            details: 'Suporta Backfills paralelos controlados por intervalo histórico.',
+          },
+          {
+            name: 'dbt Core Engine (SQL + Jinja)',
+            role: 'Compila modelos `ref()`, resolve o grafo de linhagem DAG e executa DDL/DML + `dbt test` ordenadamente.',
+            details: 'Gera documentação interativa e artefactos `manifest.json` para Slim CI.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Modelo incremental dbt com janela de segurança para absorver eventos atrasados sem duplicação.',
+      ],
+      codeExamples: [
+        {
+          title: 'Modelo Incremental Idempotente em dbt (SQL + Jinja)',
+          language: 'sql',
+          explanation:
+            'Usa `is_incremental()` com janela de recuo de 3 horas (`lookback`) e `unique_key` para garantir reprocessamentos seguros e zero duplicados.',
+          code: `{{
+  config(
+    materialized='incremental',
+    unique_key='event_id',
+    incremental_strategy='merge',
+    partition_by={'field': 'event_date', 'data_type': 'date'}
+  )
+}}
+
+SELECT
+    event_id,
+    user_id,
+    DATE(event_ts) AS event_date,
+    event_ts,
+    amount_eur
+FROM {{ source('bronze', 'raw_checkout_events') }}
+{% if is_incremental() %}
+  -- Lookback de 3h absorve eventos atrasados mantendo a execução idempotente via MERGE
+  WHERE event_ts >= (SELECT DATEADD(hour, -3, MAX(event_ts)) FROM {{ this }})
+{% endif %}`,
+        },
+      ],
+      advantages: [
+        'Modularidade de código SQL, testes integrados no build e visibilidade clara de dependências e atrasos.',
+      ],
+      limitations: [
+        'Modelos incrementais sem `unique_key` nem janela de lookback perdem dados atrasados ou criam duplicados em retries.',
+      ],
+      bestPractices: [
+        'Manter workers de orquestração leves delegando computação pesada para motores dedicados.',
+        'Passar sempre intervalos explícitos (`data_interval_start` / `data_interval_end`) em vez de usar `CURRENT_DATE()` dentro de scripts para permitir backfills históricos determinísticos.',
+      ],
+      enterpriseUseCases: [
+        'Plataformas analíticas executando centenas de modelos financeiros diários com bloqueio automático antes de atualizar dashboards executivos.',
+      ],
+      relatedTechnologies: [
+        { name: 'Apache Airflow / Dagster / dbt', relationship: 'Padrão de facto na orquestração e transformação ELT moderna.' },
+      ],
+      summary: [
+        'Idempotência e parametrização por intervalo de dados são obrigatórias para permitir retries e backfills seguros.',
+        'dbt estrutura transformações SQL com `ref()`, materializações incrementais e testes de qualidade integrados.',
+      ],
+    },
   ],
 };

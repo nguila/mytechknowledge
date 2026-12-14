@@ -938,5 +938,102 @@ log_queries_not_using_indexes = OFF`,
         'GTID + `binlog_format=ROW` + `sync_binlog=1` garantem replicação fiável e PITR.',
       ],
     },
+    {
+      id: 'mod05-cap11',
+      number: '11',
+      title: 'PostgreSQL Avançado: MVCC, VACUUM, Índices GIN/BRIN e Particionamento',
+      subtitle: 'Arquitetura interna de tuplos (xmin/xmax), prevenção de bloat e Transaction ID Wraparound, índices especializados e particionamento declarativo.',
+      definition: [
+        'O PostgreSQL é um SGBD objeto-relacional ACID avançado cuja arquitetura assenta num modelo MVCC append-only em heap pages: atualizações (`UPDATE`) e eliminações (`DELETE`) não apagam nem sobrescrevem fisicamente a linha imediatamente, marcando versões antigas (dead tuples) que exigem recolha assíncrona via `AUTOVACUUM`.',
+      ],
+      theory: [
+        'Enquanto o InnoDB (MySQL) atualiza a página in-place e guarda versões antigas num Undo Log separado, o PostgreSQL cria uma nova versão do tuplo na própria tabela heap com metadados `xmin` (transação criadora) e `xmax` (transação eliminadora). Leituras concorrentes nunca bloqueiam escritas, mas gera-se espaço morto (bloat) se o `AUTOVACUUM` não acompanhar o ritmo de escrita.',
+        'Outro mecanismo crítico exclusivo do PostgreSQL é o Transaction ID (XID) de 32 bits: se tuplos antigos não forem congelados (`FREEZE`) pelo VACUUM antes de consumirem ~2 mil milhões de transações, o PostgreSQL força uma paragem de segurança para prevenir corrupção de visibilidade (XID Wraparound).',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod05-cap11-sub01',
+          title: 'Índices Especializados além de B-Tree: GIN, GiST e BRIN',
+          content: [
+            'GIN (Generalized Inverted Index): indexa valores compostos como colunas `JSONB`, arrays e Full-Text Search (`tsvector`), acelerando consultas `@>` em ordens de grandeza.',
+            'BRIN (Block Range Index): armazena apenas valores mínimo e máximo por bloco contíguo de páginas (ex.: 128 páginas). Ocupa menos de 1% do tamanho de uma B-Tree e é ideal para tabelas de logs/IoT de bilhões de linhas naturalmente ordenadas por timestamp.',
+          ],
+        },
+        {
+          id: 'mod05-cap11-sub02',
+          title: 'Particionamento Declarativo (`RANGE`, `LIST`, `HASH`)',
+          content: [
+            'Divide logicamente uma tabela gigante em sub-tabelas físicas (partições mensais ou por tenant), permitindo Partition Pruning no planeador de queries e retenção instantânea via `DROP TABLE` / `DETACH PARTITION` sem gerar dead tuples nem sobrecarregar o `VACUUM`.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Ciclo de vida de uma página heap PostgreSQL: Shared Buffers -> WAL (Write-Ahead Log) -> Autovacuum Worker limpando dead tuples e atualizando Visibility Map.',
+        ],
+        components: [
+          {
+            name: 'Shared Buffers & WAL Writer',
+            role: 'Cache partilhado de páginas de 8 KB e gravação sequencial WAL para durabilidade ACID e replicação.',
+            details: 'Dimensionado tipicamente para ~25% da RAM (contando também com OS Page Cache).',
+          },
+          {
+            name: 'Autovacuum Launcher & Workers',
+            role: 'Remove dead tuples, atualiza estatísticas (`ANALYZE`) e congela XIDs antigos (`vacuum_freeze_min_age`).',
+            details: 'Tabelas com milhões de updates diários exigem tuning per-table de `autovacuum_vacuum_scale_factor`.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Criação de tabela particionada por mês com índice GIN em JSONB e índice BRIN temporal, além de monitorização de bloat/dead tuples.',
+      ],
+      codeExamples: [
+        {
+          title: 'Particionamento Declarativo, Índices BRIN/GIN e Diagnóstico VACUUM (PostgreSQL)',
+          language: 'sql',
+          explanation:
+            'Cria tabela de eventos particionada por mês com índices especializados e consulta o estado de `n_dead_tup` para prevenir bloat.',
+          code: `CREATE TABLE audit_events (
+    event_id   BIGINT GENERATED ALWAYS AS IDENTITY,
+    created_at TIMESTAMPTZ NOT NULL,
+    tenant_id  INT NOT NULL,
+    payload    JSONB NOT NULL
+) PARTITION BY RANGE (created_at);
+
+CREATE TABLE audit_events_2026_11 PARTITION OF audit_events
+    FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
+
+-- Índice BRIN ultraleve para intervalo temporal + GIN para filtros dentro do JSONB
+CREATE INDEX idx_audit_created_brin ON audit_events USING BRIN (created_at);
+CREATE INDEX idx_audit_payload_gin  ON audit_events USING GIN (payload jsonb_path_ops);
+
+-- Auditar tabelas com maior acumulação de tuplos mortos e último autovacuum
+SELECT relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC
+LIMIT 10;`,
+        },
+      ],
+      advantages: [
+        'Riqueza incomparável de tipos e índices (`JSONB`, `GIN`, `BRIN`, `PostGIS`), conformidade SQL estrita e extensibilidade.',
+      ],
+      limitations: [
+        'Modelo de processos por ligação (1 conexão = 1 processo SO) exige connection pooler externo (PgBouncer) acima de algumas centenas de ligações concorrentes.',
+      ],
+      bestPractices: [
+        'Usar `PgBouncer` em modo `transaction` pooling diante de microsserviços ou lambdas serverless.',
+        'Monitorizar continuamente `age(datfrozenxid)` e `n_dead_tup` nas tabelas de maior churn.',
+      ],
+      enterpriseUseCases: [
+        'Sistemas financeiros, geoespaciais e catálogos de metadados críticos utilizando PostgreSQL + Patroni HA.',
+      ],
+      relatedTechnologies: [
+        { name: 'PgBouncer / Patroni / pgBackRest', relationship: 'Trio padrão em produção para pooling, failover HA e backups PITR.' },
+      ],
+      summary: [
+        'MVCC no PostgreSQL exige `AUTOVACUUM` bem calibrado para evitar table bloat e XID Wraparound.',
+        'GIN acelera `JSONB` e texto; BRIN indexa séries temporais gigantes com pegada mínima; particionamento simplifica retenção.',
+      ],
+    },
   ],
 };

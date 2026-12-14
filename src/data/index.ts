@@ -14,8 +14,48 @@ import { module12 } from './modules/module12';
 import { module13 } from './modules/module13';
 import { module14 } from './modules/module14';
 import { module15 } from './modules/module15';
+import { ChapterEnrichmentMap } from './enrichments/types';
+import { enrichM01_03 } from './enrichments/enrichM01_03';
+import { enrichM04_06 } from './enrichments/enrichM04_06';
+import { enrichM07_09 } from './enrichments/enrichM07_09';
+import { enrichM10_12 } from './enrichments/enrichM10_12';
+import { enrichM13_15 } from './enrichments/enrichM13_15';
+import { setupGuides01_08 } from './setup/setupGuides01_08';
+import { setupGuides09_15 } from './setup/setupGuides09_15';
 
-export const MODULES: ModuleData[] = [
+const ALL_ENRICHMENTS: ChapterEnrichmentMap = {
+  ...enrichM01_03,
+  ...enrichM04_06,
+  ...enrichM07_09,
+  ...enrichM10_12,
+  ...enrichM13_15,
+};
+
+const ALL_SETUP_GUIDES = {
+  ...setupGuides01_08,
+  ...setupGuides09_15,
+};
+
+function enrichModule(mod: ModuleData): ModuleData {
+  return {
+    ...mod,
+    setupGuide: ALL_SETUP_GUIDES[mod.id],
+    chapters: mod.chapters.map((ch) => {
+      const extra = ALL_ENRICHMENTS[ch.id];
+      if (!extra) return ch;
+      return {
+        ...ch,
+        architecture: extra.diagramId
+          ? { ...ch.architecture, diagramId: extra.diagramId }
+          : ch.architecture,
+        technicalDetails: [...ch.technicalDetails, ...extra.extraSubtopics],
+        codeExamples: [...ch.codeExamples, ...extra.extraCodeExamples],
+      };
+    }),
+  };
+}
+
+const RAW_MODULES: ModuleData[] = [
   module01,
   module02,
   module03,
@@ -32,6 +72,8 @@ export const MODULES: ModuleData[] = [
   module14,
   module15,
 ];
+
+export const MODULES: ModuleData[] = RAW_MODULES.map(enrichModule);
 
 export const MODULE_MAP: Record<string, ModuleData> = Object.fromEntries(
   MODULES.map((m) => [m.id, m])

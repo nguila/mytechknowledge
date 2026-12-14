@@ -838,5 +838,108 @@ histogram_quantile(
         'Em PromQL, aplicar `sum by (le) (rate(...))` antes de `histogram_quantile()` é obrigatório para exatidão matemática.',
       ],
     },
+    {
+      id: 'mod07-cap10',
+      number: '10',
+      title: 'Camada Semântica (Semantic Layer) e Métricas Governadas',
+      subtitle: 'Single Source of Truth para KPIs (MetricFlow, Cube, LookML), desacoplamento entre DW e ferramentas de BI e pré-agregações.',
+      definition: [
+        'A Camada Semântica (Semantic Layer / Headless BI) é uma abstração declarativa centralizada entre o Data Warehouse e as ferramentas de consumo (dashboards BI, notebooks Python, APIs e relatórios financeiros) que define uma única fonte canónica para entidades, joins autorizados, dimensões e fórmulas de métricas de negócio.',
+      ],
+      theory: [
+        'Um dos problemas mais dispendiosos em organizações orientadas a dados é a "deriva de métricas" (Metric Drift): a equipa Financeira calcula "Receita Líquida" em Power BI excluindo impostos e devoluções, a equipa Comercial calcula-a em Tableau incluindo portes, e um analista calcula em SQL bruto sem filtrar encomendas canceladas. Em reuniões executivas, três relatórios apresentam três números distintos para o mesmo indicador.',
+        'Ao centralizar métricas em código versionado (YAML/Git) dentro de uma Camada Semântica (como dbt MetricFlow, Cube ou LookML), qualquer ferramenta cliente consulta a mesma definição via SQL API, GraphQL ou REST — garantindo que `net_revenue` gera exatamente o mesmo SQL compilado em todo o lado.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod07-cap10-sub01',
+          title: 'Prevenção de Fan-Out Traps e Segurança Centralizada',
+          content: [
+            'Uma boa camada semântica impede erros silenciosos de junção (Fan-Out / Chasm Traps, onde juntar `orders` com `order_items` duplica valores do cabeçalho da encomenda) ao declarar explicitamente a granularidade e chaves primárias de cada modelo.',
+            'Permite também aplicar caching em memória e pré-agregações transparentes (Rollups) para acelerar dashboards lentos sem alterar a query do utilizador.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Posicionamento da Camada Semântica entre o Lakehouse/DW e múltiplos consumidores (Power BI, Superset, Excel, APIs internas).',
+        ],
+        components: [
+          {
+            name: 'Semantic Model Registry (Git/YAML)',
+            role: 'Declara entidades, dimensões, medidas aditivas/rácios e regras de acesso.',
+            details: 'Passa por Code Review e CI sempre que uma regra de cálculo é alterada.',
+          },
+          {
+            name: 'Query Compiler & Caching Engine',
+            role: 'Traduz pedidos de métricas + dimensões + filtros para SQL otimizado no DW subjacente.',
+            details: 'Reencaminha queries repetitivas para pré-agregações em cache.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Definição declarativa de um modelo semântico e métricas governadas em YAML (padrão dbt MetricFlow).',
+      ],
+      codeExamples: [
+        {
+          title: 'Definição Declarativa de Métrica Governada (dbt MetricFlow YAML)',
+          language: 'yaml',
+          explanation:
+            'Define medidas aditivas na origem e compõe uma métrica de rácio (`average_order_value`) governada centralmente.',
+          code: `semantic_models:
+  - name: orders_semantic
+    model: ref('gold_orders')
+    entities:
+      - name: order_id
+        type: primary
+      - name: customer_id
+        type: foreign
+    dimensions:
+      - name: order_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: country_code
+        type: categorical
+    measures:
+      - name: net_revenue_eur
+        agg: sum
+        expr: net_amount_eur
+      - name: completed_orders
+        agg: count_distinct
+        expr: order_id
+
+metrics:
+  - name: average_order_value
+    label: "Ticket Médio (EUR)"
+    type: derived
+    type_params:
+      expr: net_revenue_eur / NULLIF(completed_orders, 0)
+      metrics:
+        - name: net_revenue_eur
+        - name: completed_orders`,
+        },
+      ],
+      advantages: [
+        'Elimina divergências de números entre departamentos e reduz duplicação de lógica DAX/Tableau dispersa por dezenas de ficheiros.',
+      ],
+      limitations: [
+        'Introduz uma camada adicional a governar e exige disciplina para impedir que analistas contornem o catálogo criando SQL ad-hoc não certificado para KPIs oficiais.',
+      ],
+      bestPractices: [
+        'Versionar todas as definições de métricas em Git com aprovação conjunta do Data Owner de Negócio e Analytics Engineering.',
+        'Expor métricas certificadas com nomenclatura padronizada e documentação da fórmula visível nos painéis.',
+      ],
+      enterpriseUseCases: [
+        'Empresas multi-ferramenta (ex.: Power BI para finanças + Superset para operações + notebooks para Data Science) partilhando exatamente os mesmos KPIs corporativos.',
+      ],
+      relatedTechnologies: [
+        { name: 'dbt MetricFlow / Cube.dev / Power BI Semantic Model', relationship: 'Motores de camada semântica mais adotados em arquitetura moderna.' },
+      ],
+      summary: [
+        'A Camada Semântica elimina a deriva de métricas ao centralizar definições de KPIs e joins numa única fonte em código.',
+        'Desacopla a lógica de negócio da ferramenta visual usada para exibir os gráficos.',
+      ],
+    },
   ],
 };

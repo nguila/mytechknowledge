@@ -894,5 +894,212 @@ FROM session_boundaries;`,
         'Window functions distribuídas resolvem análises sequenciais complexas com elevada eficiência.',
       ],
     },
+    {
+      id: 'mod04-cap11',
+      number: '11',
+      title: 'Tuning Avançado Spark: AQE, Data Skew, OOM e Spill-to-Disk',
+      subtitle: 'Diagnóstico na Spark UI, Adaptive Query Execution (AQE), mitigação de Data Skew (Salting), gestão de memória e resolução de OutOfMemory.',
+      definition: [
+        'O tuning avançado em Apache Spark diagnostica e corrige gargalos físicos de execução distribuída — especialmente desequilíbrios de partições (Data Skew), derramamento de dados para disco (Spill-to-Disk) e falhas de memória (Driver/Executor OOM) — aproveitando otimizações dinâmicas em tempo de execução como o Adaptive Query Execution (AQE).',
+      ],
+      theory: [
+        'Mesmo um plano lógico SQL irrepreensível falha em escala quando uma única chave de agrupamento ou join concentra 80% das linhas (ex.: `customer_id = NULL` ou um cliente institucional gigante). Num Stage com 200 Tasks, 199 Tasks terminam em 5 segundos e 1 Task ("straggler") demora 45 minutos ou rebenta com `java.lang.OutOfMemoryError` / `Container killed by YARN/K8s for exceeding memory limits`.',
+        'O Adaptive Query Execution (AQE, ativo por padrão no Spark 3+) reotimiza o plano físico entre Stages usando estatísticas reais do shuffle concluído: funde automaticamente partições pequenas (`coalescePartitions`), converte SortMergeJoin em BroadcastHashJoin quando um lado filtrado fica pequeno em runtime e divide partições enviesadas (`skewJoin`).',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod04-cap11-sub01',
+          title: 'Spill-to-Disk e Anatomia de OOM (Driver vs. Executor)',
+          content: [
+            'Driver OOM: causado tipicamente por `.collect()`, `.toPandas()` em datasets grandes ou `spark.sql.autoBroadcastJoinThreshold` demasiado alto para a memória do Driver.',
+            'Executor OOM / Overhead Killed: causado por UDFs Python pesadas, cache excessivo (`Storage Memory`), ou `Memory Overhead` insuficiente (memória nativa off-heap / PySpark worker fora da JVM Heap).',
+            'Spill (Memory & Disk): quando os buffers de ordenação/agregação enchem, o Spark serializa e escreve temporariamente em disco local; visível na Spark UI em "Spill (Memory) / Spill (Disk)" e sinal claro de partições demasiado grandes (`spark.sql.shuffle.partitions` baixo ou skew).',
+          ],
+        },
+        {
+          id: 'mod04-cap11-sub02',
+          title: 'Salting Manual quando o AQE não cobre a operação',
+          content: [
+            'Para `GROUP BY` ou joins complexos não cobertos automaticamente pelo AQE skew join, a técnica de Salting adiciona um prefixo aleatório `0..N-1` à chave enviesada na tabela grande e replica a tabela pequena `N` vezes, distribuindo o trabalho por `N` executors em duas etapas.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Ciclo adaptativo do AQE entre fronteiras de Shuffle e decomposição da Unified Memory + MemoryOverhead num Executor Spark.',
+        ],
+        components: [
+          {
+            name: 'AQE Runtime Optimizer',
+            role: 'Inspeciona MapOutputStatistics após cada Shuffle e reescreve Stages seguintes dinamicamente.',
+            details: 'Reduz necessidade de tuning manual de `shuffle.partitions` na maioria dos pipelines.',
+          },
+          {
+            name: 'Executor JVM Heap + PySpark Overhead',
+            role: 'Separa Execution Memory (Shuffles/Joins), Storage Memory (Cache) e `spark.executor.memoryOverhead`.',
+            details: 'Pipelines PySpark/Pandas UDF exigem maior `memoryOverhead` ou `memory.offHeap`.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Configuração de sessão Spark 3.5+ ativando AQE completo, Skew Join e ajuste de memória para cargas PySpark.',
+      ],
+      codeExamples: [
+        {
+          title: 'Configuração de Tuning Spark AQE e Técnica de Salting contra Data Skew (Python)',
+          language: 'python',
+          explanation:
+            'Ativa AQE com coalescência e skew join no SparkSession e demonstra salting explícito para agregação/join com chave altamente concentrada.',
+          code: `from pyspark.sql import SparkSession, functions as F
+
+spark = (
+    SparkSession.builder.appName("tuned-etl-aqe")
+    .config("spark.sql.adaptive.enabled", "true")
+    .config("spark.sql.adaptive.coalescePartitions.enabled", "true")
+    .config("spark.sql.adaptive.skewJoin.enabled", "true")
+    .config("spark.sql.adaptive.skewJoin.skewedPartitionFactor", "5")
+    .config("spark.sql.shuffle.partitions", "400")
+    .config("spark.executor.memoryOverhead", "2g")
+    .getOrCreate()
+)
+
+# Salting em 2 fases para evitar straggler task em chave com milhões de nulos/hot-key
+SALT_BUCKETS = 16
+salted = df_events.withColumn(
+    "salted_key",
+    F.concat_ws("_", F.coalesce(F.col("merchant_id"), F.lit("UNKNOWN")), (F.rand() * SALT_BUCKETS).cast("int")),
+)
+partial_agg = salted.groupBy("salted_key", "merchant_id").agg(F.sum("amount").alias("partial_sum"))
+final_agg = partial_agg.groupBy("merchant_id").agg(F.sum("partial_sum").alias("total_amount"))`,
+        },
+      ],
+      advantages: [
+        'Elimina tarefas bloqueadas a 99% de progresso e estabiliza jobs em clusters partilhados com consumo previsível de RAM.',
+      ],
+      limitations: [
+        'Partições excessivas sem coalescência geram milhares de ficheiros minúsculos e sobrecarga de agendamento no Driver.',
+      ],
+      bestPractices: [
+        'Filtrar ou tratar registos `NULL` antes de joins grandes para evitar que todos os nulos caiam numa única task.',
+        'Substituir UDFs Python linha-a-linha por funções nativas `pyspark.sql.functions` ou Pandas Arrow UDFs vetorizadas.',
+      ],
+      enterpriseUseCases: [
+        'Otimização de pipelines noturnos de faturação telecom onde 1% de clientes empresariais geram 70% dos registos CDR.',
+      ],
+      relatedTechnologies: [
+        { name: 'Spark History Server', relationship: 'Interface essencial pós-execução para analisar DAG, Task Skew e métricas de Spill.' },
+      ],
+      summary: [
+        'AQE otimiza automaticamente tamanho de partições, Broadcast Joins em runtime e Skew Joins.',
+        'Driver OOM vem de `.collect()`/Broadcast grande; Executor OOM/Spill exige particionamento adequado, Salting e `memoryOverhead`.',
+      ],
+    },
+    {
+      id: 'mod04-cap12',
+      number: '12',
+      title: 'Stateful Streaming Avançado: Watermarks, Windows e RocksDB State Store',
+      subtitle: 'Event Time vs. Processing Time, tratamento de Late Data, janelas Tumbling/Sliding/Session e gestão de estado em RocksDB.',
+      definition: [
+        'Processamento Stateful em Streaming mantém estado intermediário persistente entre eventos contínuos (contagens, deduplicação, sessões, stream-stream joins), utilizando Event Time (relógio de origem do evento) e Watermarks (limiar móvel de atraso tolerado) para equilibrar exatidão com libertação de memória.',
+      ],
+      theory: [
+        'Trabalhar por Processing Time (relógio da máquina que recebe a mensagem) distorce resultados sempre que há atrasos de rede, dispositivos móveis offline ou lag de Kafka. Por isso usa-se Event Time.',
+        'Contudo, em Event Time, como saber quando fechar uma janela de `[10:00, 10:05)` se eventos atrasados podem chegar horas depois? A Watermark define: `Watermark = MaxEventTimeVisto - AtrasoMaximoTolerado`. Eventos anteriores à Watermark são descartados (ou enviados para saída lateral no Flink) permitindo ao motor libertar o estado dessa janela do State Store sem crescer infinitamente até esgotar a RAM.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod04-cap12-sub01',
+          title: 'Tumbling, Sliding e Session Windows',
+          content: [
+            'Tumbling Windows: janelas fixas sem sobreposição (ex.: cada 5 minutos: 10:00–10:05, 10:05–10:10).',
+            'Sliding Windows: janelas de largura fixa que avançam em passos menores com sobreposição (ex.: últimos 15 min calculados a cada 1 min).',
+            'Session Windows: janelas dinâmicas por chave que permanecem abertas enquanto chegam eventos dentro de um `gap` de inatividade (ex.: 30 min sem cliques).',
+          ],
+        },
+        {
+          id: 'mod04-cap12-sub02',
+          title: 'RocksDB State Store vs. HDFSBacked State Store',
+          content: [
+            'O State Store padrão em JVM Heap (HDFSBacked) sofre com pausas de Garbage Collection e OOM quando o estado atinge milhões de chaves (ex.: deduplicação por `event_id` de 24h). O RocksDB State Store armazena estado off-heap em discos NVMe locais com snapshots incrementais para o Checkpoint S3, escalando para dezenas de milhões de chaves com latência estável.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo com Event Time + Watermark controlando janelas no RocksDB State Store e checkpointing incremental para Object Storage.',
+        ],
+        diagramId: 'spark-structured-streaming',
+        components: [
+          {
+            name: 'Watermark Tracker',
+            role: 'Calcula `max(event_time) - threshold` por micro-batch e aciona limpeza de chaves expiradas.',
+            details: 'Obrigatório antes de agregações ou `dropDuplicatesWithinWatermark` para evitar OOM.',
+          },
+          {
+            name: 'RocksDB State Backend',
+            role: 'Persiste estado em LSM-Trees nativas (C++ off-heap) com compaction e changelog checkpointing.',
+            details: 'Ativado via `spark.sql.streaming.stateStore.providerClass`.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Agregação em janelas Tumbling de 5 minutos com Watermark de 10 minutos e RocksDB ativado no Spark Structured Streaming.',
+      ],
+      codeExamples: [
+        {
+          title: 'Agregação Stateful com Event-Time Watermark e RocksDB (PySpark)',
+          language: 'python',
+          explanation:
+            'Configura RocksDB como State Store off-heap e agrega receita por janela de 5 minutos tolerando eventos atrasados até 10 minutos.',
+          code: `from pyspark.sql import functions as F
+
+spark.conf.set(
+    "spark.sql.streaming.stateStore.providerClass",
+    "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider",
+)
+
+windowed_metrics = (
+    kafka_events_df
+    .withWatermark("event_ts", "10 minutes")
+    .groupBy(
+        F.window(F.col("event_ts"), "5 minutes"),
+        F.col("merchant_id"),
+    )
+    .agg(
+        F.count("*").alias("tx_count"),
+        F.sum("amount_eur").alias("gross_eur"),
+    )
+)
+
+query = (
+    windowed_metrics.writeStream
+    .outputMode("update")
+    .format("iceberg")
+    .option("checkpointLocation", "s3a://lakehouse-checkpoints/tx-5m-agg/")
+    .start("lakehouse.gold.merchant_5m_metrics")
+)`,
+        },
+      ],
+      advantages: [
+        'Exatidão temporal face a atrasos de rede e escalabilidade segura de milhões de chaves de estado em streaming contínuo 24/7.',
+      ],
+      limitations: [
+        'Em `append` output mode com agregações, o resultado da janela só é emitido após a Watermark ultrapassar o fim da janela, aumentando a latência visível em proporção ao threshold da Watermark.',
+      ],
+      bestPractices: [
+        'Definir sempre `.withWatermark()` em todas as agregações, joins stream-stream e deduplicações em streaming.',
+        'Ativar RocksDB State Store e `changelogCheckpointing` em workloads stateful de longa duração.',
+      ],
+      enterpriseUseCases: [
+        'Deteção de fraude em tempo real calculando janelas móveis de transações por cartão nos últimos 15 minutos.',
+      ],
+      relatedTechnologies: [
+        { name: 'Apache Flink / RocksDB', relationship: 'Motor pioneiro em Event Time, Watermarks e RocksDB incremental checkpoints.' },
+      ],
+      summary: [
+        'Event Time + Watermark definem quando uma janela pode ser fechada e o seu estado limpo com segurança.',
+        'RocksDB State Store evita OOM e pausas GC da JVM ao armazenar milhões de chaves stateful.',
+      ],
+    },
   ],
 };

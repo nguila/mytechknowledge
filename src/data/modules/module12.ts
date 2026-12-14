@@ -942,5 +942,310 @@ async def calculate_quote(payload: QuoteRequest) -> QuoteResponse:
         'Type Hints + `mypy` + `Pydantic` + `ruff` elevam a fiabilidade do Python para nível empresarial.',
       ],
     },
+    {
+      id: 'mod12-cap11',
+      number: '11',
+      title: 'Padrões de Resiliência e Concorrência em Sistemas Distribuídos',
+      subtitle: 'Timeouts, Retry com Exponential Backoff + Jitter, Circuit Breaker (Closed/Open/Half-Open), Bulkhead, Rate Limiting e Idempotency Keys.',
+      definition: [
+        'Padrões de resiliência protegem aplicações distribuídas contra falhas parciais, degradação em cascata (Cascading Failures) e contenção de recursos quando serviços dependentes abrandam ou ficam indisponíveis.',
+      ],
+      theory: [
+        'Em sistemas distribuídos, uma dependência lenta é muitas vezes pior do que uma dependência desligada: pedidos sem timeout prendem threads e conexões HTTP até derrubarem o próprio servidor chamador. A defesa em camadas começa por Timeouts estritos (Connect + Read Timeout), seguidos de Retries com Exponential Backoff e Jitter (aleatoriedade para evitar o efeito Thundering Herd quando milhares de clientes retentam no mesmo milissegundo).',
+        'O Circuit Breaker monitoriza falhas recentes: no estado **Closed**, deixa passar tráfego; se a taxa de erro ultrapassar o limiar (ex.: > 50%), abre para **Open** falhando imediatamente (Fail-Fast) durante um período de arrefecimento para poupar o serviço degradado; após o intervalo, passa a **Half-Open** testando alguns pedidos sonda para decidir se fecha ou reabre.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod12-cap11-sub01',
+          title: 'Bulkhead Isolation e Rate Limiting (Token Bucket)',
+          content: [
+            'Inspirado nos compartimentos estanques de navios, o padrão Bulkhead isola pools de threads ou semáforos por dependência externa: se o serviço de PDFs bloquear, esgota apenas os seus 10 slots sem afetar os 100 slots do checkout.',
+            'Rate Limiting (algoritmos Token Bucket ou Sliding Window Log no API Gateway/Redis) limita requisições por cliente (`429 Too Many Requests`), protegendo contra picos abusivos e ataques DoS.',
+          ],
+        },
+        {
+          id: 'mod12-cap11-sub02',
+          title: 'Idempotency Keys em Operações Não-Idempotentes',
+          content: [
+            'Nunca fazer retry automático de um `POST /payments` sem chave de idempotência! O cliente gera um UUID único (`Idempotency-Key`) por intenção de pagamento; o servidor guarda o resultado atómico ligado à chave na primeira execução e devolve exatamente a mesma resposta em retries causados por quedas de rede, evitando cobranças duplicadas.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Cadeia de proteção no cliente HTTP: Rate Limiter -> Bulkhead -> Circuit Breaker -> Retry (Exponential Backoff + Jitter) -> Timeout.',
+        ],
+        components: [
+          {
+            name: 'Circuit Breaker (Resilience4j / Polly)',
+            role: 'Interrompe chamadas repetidas a serviços doentes e permite recuperação gradual (Half-Open).',
+            details: 'Evita saturação em cascata em malhas de microsserviços.',
+          },
+          {
+            name: 'Idempotency Store (PostgreSQL / Redis)',
+            role: 'Garante semântica "Exactly-Once Execution" sobre chamadas HTTP retentadas.',
+            details: 'Devolve `409` ou `422` se a mesma chave for reutilizada com payload diferente.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Implementação de Retry com Exponential Backoff + Full Jitter e validação de Idempotency Key em Python.',
+      ],
+      codeExamples: [
+        {
+          title: 'Retry com Exponential Backoff e Full Jitter (Python)',
+          language: 'python',
+          explanation:
+            'Calcula espera exponencial com aleatoriedade (`random.uniform`) apenas para falhas transitórias, evitando picos sincronizados de retentativas.',
+          code: `import random
+import time
+import httpx
+
+def call_with_backoff(url: str, max_attempts: int = 4, base_delay: float = 0.25) -> httpx.Response:
+    for attempt in range(max_attempts):
+        try:
+            resp = httpx.get(url, timeout=2.0)
+            if resp.status_code in (429, 502, 503, 504):
+                raise httpx.HTTPStatusError("Transient error", request=resp.request, response=resp)
+            resp.raise_for_status()
+            return resp
+        except (httpx.TimeoutException, httpx.HTTPStatusError):
+            if attempt == max_attempts - 1:
+                raise
+            cap = 5.0
+            sleep_s = random.uniform(0, min(cap, base_delay * (2 ** attempt)))
+            time.sleep(sleep_s)
+    raise RuntimeError("Unreachable")`,
+        },
+      ],
+      advantages: [
+        'Elimina falhas em cascata, previne cobranças duplicadas por retries de rede e preserva estabilidade sob picos.',
+      ],
+      limitations: [
+        'Retries em múltiplas camadas da arquitetura (Gateway -> Serviço A -> Serviço B) multiplicam exponencialmente a carga ("Retry Storm").',
+      ],
+      bestPractices: [
+        'Aplicar retries apenas na camada mais próxima da falha ou orquestrar com orçamentos de retry (Retry Budgets <= 10% do tráfego).',
+        'Definir timeouts explícitos em todas as chamadas de rede, base de dados e leitura de streams.',
+      ],
+      enterpriseUseCases: [
+        'Gateways de pagamento, integrações com APIs externas instáveis e backends financeiros de alta concorrência.',
+      ],
+      relatedTechnologies: [
+        { name: 'Resilience4j / Envoy / Istio', relationship: 'Implementam Circuit Breaking e Rate Limiting tanto em código como em Service Mesh.' },
+      ],
+      summary: [
+        'Timeouts + Backoff com Jitter + Circuit Breaker + Bulkhead travam falhas em cascata.',
+        'Idempotency Keys garantem segurança em retries de operações `POST` críticas.',
+      ],
+    },
+    {
+      id: 'mod12-cap12',
+      number: '12',
+      title: 'Cache Distribuído (Redis) e Bases de Dados NoSQL',
+      subtitle: 'Padrões Cache-Aside, Write-Through e Write-Behind; prevenção de Cache Stampede, TTL, políticas LRU/LFU e modelos NoSQL (Document/Key-Value/Wide-Column).',
+      definition: [
+        'Sistemas de cache distribuído em memória (como Redis ou Valkey) reduzem a latência de leitura para sub-milissegundo e aliviam bases de dados relacionais, enquanto bases de dados NoSQL oferecem modelos flexíveis (Documentos JSON, Chave-Valor, Wide-Column, Grafos) otimizados para escalabilidade horizontal e padrões específicos de acesso.',
+      ],
+      theory: [
+        'Os padrões principais de interação entre aplicação, cache e base de dados são: **Cache-Aside (Lazy Loading)** — a aplicação consulta primeiro o Redis; em Cache Miss, lê do SQL, grava no Redis com TTL e devolve; **Write-Through** — cada escrita atualiza síncronamente o cache e a BD; **Write-Behind** — escreve rápido no cache e persiste assincronamente na BD em lotes.',
+        'Dois problemas clássicos em caches de alta escala: **Cache Stampede (Dogpile Effect)** quando uma chave muito popular expira e milhares de pedidos simultâneos atingem a base de dados ao mesmo tempo; e **Cache Penetration** quando pedidos constantes por IDs inexistentes atravessam sempre o cache até à BD.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod12-cap12-sub01',
+          title: 'Mitigação de Cache Stampede, TTL Jitter e Políticas de Eviction',
+          content: [
+            'Para evitar Stampede: usar locks distribuídos por chave (`SET lock:key 1 NX EX 5` com single-flight) para apenas 1 worker recalcular a BD enquanto os outros aguardam, e adicionar jitter aleatório ao TTL para chaves em lote não expirarem ao mesmo segundo.',
+            'Políticas de memória Redis (`maxmemory-policy`): `allkeys-lru` ou `allkeys-lfu` quando usado como cache puro; `noeviction` quando usado para sessões, filas ou locks distribuídos que não podem ser descartados silenciosamente.',
+          ],
+        },
+        {
+          id: 'mod12-cap12-sub02',
+          title: 'Escolha de Modelos NoSQL vs. Relacional',
+          content: [
+            'Document Stores (MongoDB): catálogos com atributos variáveis e agregados autocontidos (evitar joins profundos entre coleções).',
+            'Wide-Column (Cassandra / ScyllaDB): altíssimo throughput de escrita distribuída linear sem ponto único de falha (AP/tunable consistency) consultando sempre por Partition Key.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo Cache-Aside com proteção Single-Flight contra Cache Stampede e separação de Redis Cache (`allkeys-lru`) vs. Redis Store (`noeviction` + AOF).',
+        ],
+        components: [
+          {
+            name: 'Redis / Valkey In-Memory Cluster',
+            role: 'Serve estruturas ricas (Strings, Hashes, Sorted Sets, Streams) com latência < 1 ms.',
+            details: 'Operação single-threaded em comandos evita locks internos complexos (cuidado com `KEYS *`, usar `SCAN`).',
+          },
+          {
+            name: 'Eviction & Persistence Layer (RDB + AOF)',
+            role: 'Controla remoção sob pressão de memória (`maxmemory`) e durabilidade opcional em disco.',
+            details: 'Sempre definir TTL nas chaves de cache para evitar memória infinitamente ocupada por dados frios.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Implementação de Cache-Aside seguro com TTL + Jitter e comando `SET NX` no Redis.',
+      ],
+      codeExamples: [
+        {
+          title: 'Cache-Aside com TTL Jitter e Prevenção de Stampede via Redis (Python)',
+          language: 'python',
+          explanation:
+            'Consulta Redis antes da BD, aplica lock distribuído leve para evitar Stampede no Cache Miss e usa TTL com aleatoriedade.',
+          code: `import json
+import random
+import time
+
+def get_product_cached(redis_client, db, sku: str) -> dict:
+    cache_key = f"catalog:sku:{sku}"
+    cached = redis_client.get(cache_key)
+    if cached is not None:
+        return json.loads(cached)
+
+    lock_key = f"lock:{cache_key}"
+    # Apenas um pedido preenche o cache em simultâneo (single-flight)
+    if redis_client.set(lock_key, "1", nx=True, ex=5):
+        try:
+            product = db.fetch_product(sku)
+            payload = json.dumps(product if product else {"__missing": True})
+            ttl = 300 + random.randint(0, 60)  # Jitter evita expiração em massa
+            redis_client.set(cache_key, payload, ex=ttl)
+            return product
+        finally:
+            redis_client.delete(lock_key)
+
+    time.sleep(0.05)
+    retry = redis_client.get(cache_key)
+    return json.loads(retry) if retry else db.fetch_product(sku)`,
+        },
+      ],
+      advantages: [
+        'Redução extrema de latência de leitura e proteção imediata de bases de dados relacionais contra picos de leitura repetitiva.',
+      ],
+      limitations: [
+        'Introduz inconsistência temporária (dados obsoletos até o TTL expirar ou invalidação explícita) e exige disciplina para não guardar objetos gigantes no Redis.',
+      ],
+      bestPractices: [
+        'Nunca executar comandos O(N) bloqueantes em produção no Redis (`KEYS *`, `FLUSHALL`, `HGETALL` em hashes com milhões de campos).',
+        'Separar instâncias Redis de Cache descartável (`allkeys-lfu`) de instâncias de Estado/Rate-Limiting (`noeviction`).',
+      ],
+      enterpriseUseCases: [
+        'Catálogos de e-commerce, sessões distribuídas, leaderboards em tempo real (Sorted Sets) e limitadores de taxa em API Gateways.',
+      ],
+      relatedTechnologies: [
+        { name: 'Valkey / Redis Cluster / MongoDB / Cassandra', relationship: 'Principais motores in-memory e NoSQL distribuídos.' },
+      ],
+      summary: [
+        'Cache-Aside é o padrão mais versátil; adicionar TTL + Jitter e locks evita Cache Stampede.',
+        'Modelar NoSQL sempre a partir dos padrões de consulta (Query-First Modeling) e não como tabelas SQL normalizadas.',
+      ],
+    },
+    {
+      id: 'mod12-cap13',
+      number: '13',
+      title: 'Segurança de APIs e Identidade: OAuth 2.0, OIDC, JWT e OWASP Top 10',
+      subtitle: 'Autorização vs. Autenticação (OAuth 2.0 Authorization Code + PKCE, Client Credentials, OIDC ID Token), validação segura de JWT e OWASP API Security.',
+      definition: [
+        'A segurança moderna de aplicações e APIs separa **Autenticação** (provar quem é o utilizador via OpenID Connect - OIDC) de **Autorização** (conceder acesso delegado por escopos via OAuth 2.0), transportando frequentemente declarações assinadas criptograficamente em tokens JWT (JSON Web Tokens) e aplicando defesas estruturais contra as vulnerabilidades críticas do OWASP API Security Top 10.',
+      ],
+      theory: [
+        'OAuth 2.0 define fluxos (Grant Types) específicos: **Authorization Code + PKCE** é o padrão obrigatório para aplicações web/mobile com utilizador humano (substituiu o antigo e inseguro Implicit Flow); **Client Credentials** é usado para comunicação máquina-para-máquina (M2M / microsserviços sem utilizador).',
+        'Um JWT possui três partes Base64URL (`Header.Payload.Signature`) assinadas (JWS) com algoritmos assimétricos (`RS256`, `ES256`, `EdDSA`) e chave pública publicada via JWKS. Atenção: o Payload de um JWT padrão NÃO é cifrado (qualquer pessoa pode decodificar Base64 e ler as claims), apenas assinado contra adulteração — nunca colocar senhas ou segredos no Payload.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod12-cap13-sub01',
+          title: 'Regras Críticas de Validação de JWT',
+          content: [
+            'Ao validar um JWT recebido no backend/API Gateway, verificar obrigatoriamente: (1) Algoritmo explícito na whitelist (bloquear `alg: none` e confusão RS256/HS256); (2) Assinatura criptográfica contra o endpoint JWKS do Identity Provider; (3) Claims `iss` (Issuer exato), `aud` (Audience correspondente à nossa API), `exp` (não expirado) e `nbf`.',
+          ],
+        },
+        {
+          id: 'mod12-cap13-sub02',
+          title: 'OWASP API Security Top 10: BOLA, BFLA e Mass Assignment',
+          content: [
+            'BOLA (Broken Object Level Authorization — #1 no OWASP API): o utilizador autenticado A pede `/v1/invoices/999` que pertence ao utilizador B porque o backend só validou que o token é válido, esquecendo de verificar `invoice.owner_id == token.sub`.',
+            'BFLA (Broken Function Level Authorization): utilizador normal chama endpoint administrativo `/v1/admin/users/delete` sem verificação de role/scope.',
+            'Mass Assignment: vincular diretamente o JSON de entrada ao modelo ORM permitindo ao atacante enviar `{"isAdmin": true}` ou `{"balance": 999999}`.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo OAuth 2.0 / OIDC com validação de assinatura JWKS no API Gateway e verificação de posse de objeto (BOLA) no serviço de domínio.',
+        ],
+        components: [
+          {
+            name: 'Identity Provider (Keycloak / Entra ID / Auth0)',
+            role: 'Autentica utilizadores (MFA/OIDC), emite Access Tokens curtos (5–15 min) e expõe chaves públicas JWKS.',
+            details: 'Permite rotação automática de chaves (`kid`) sem reiniciar APIs.',
+          },
+          {
+            name: 'API Gateway + Domain Authorization Check',
+            role: 'Gateway valida assinatura/expiração JWT e scopes; Serviço valida autorização ao nível do recurso (BOLA).',
+            details: 'Usar DTOs estritos de entrada para impedir Mass Assignment.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Validação completa de claims JWT (`iss`, `aud`, `exp`, algoritmos permitidos) e controlo de propriedade contra BOLA.',
+      ],
+      codeExamples: [
+        {
+          title: 'Validação Estrita de JWT (RS256/JWKS) e Proteção Anti-BOLA (Python)',
+          language: 'python',
+          explanation:
+            'Valida explicitamente algoritmo assimétrico permitido, issuer, audience e expiração antes de verificar autorização sobre o recurso solicitado.',
+          code: `import jwt
+from jwt import PyJWKClient
+
+JWKS_URL = "https://auth.empresa.pt/realms/prod/protocol/openid-connect/certs"
+jwk_client = PyJWKClient(JWKS_URL)
+
+def verify_access_token(token: str) -> dict:
+    signing_key = jwk_client.get_signing_key_from_jwt(token)
+    # Whitelist estrita de algoritmo + validação obrigatória de iss, aud e exp
+    claims = jwt.decode(
+        token,
+        signing_key.key,
+        algorithms=["RS256"],
+        audience="orders-api",
+        issuer="https://auth.empresa.pt/realms/prod",
+        options={"require": ["exp", "iss", "aud", "sub"]},
+    )
+    return claims
+
+def get_invoice_for_user(invoice_repo, invoice_id: str, token_claims: dict):
+    invoice = invoice_repo.find_by_id(invoice_id)
+    # Proteção obrigatória contra BOLA (Broken Object Level Authorization)
+    if not invoice or invoice.owner_id != token_claims["sub"]:
+        raise PermissionError("Acesso negado ao recurso solicitado")
+    return invoice`,
+        },
+      ],
+      advantages: [
+        'Federamento centralizado de identidades, suporte nativo a MFA/SSO e verificação stateless rápida nos serviços.',
+      ],
+      limitations: [
+        'Access Tokens JWT stateless não podem ser revogados instantaneamente antes do `exp` sem consultar uma blacklist em Redis ou usar tokens muito curtos (5 min) com Refresh Token Rotation.',
+      ],
+      bestPractices: [
+        'Manter Access Tokens com vida curta (5–15 minutos) e Refresh Tokens rotativos com deteção de reutilização.',
+        'Validar sempre `owner_id` / `tenant_id` a nível de recurso no backend (BOLA) e usar DTOs explícitos contra Mass Assignment.',
+      ],
+      enterpriseUseCases: [
+        'Portais corporativos, Open Banking (FAPI) e ecossistemas de APIs B2B/B2C com Keycloak ou Microsoft Entra ID.',
+      ],
+      relatedTechnologies: [
+        { name: 'Keycloak / OAuth 2.1 / OPA (Open Policy Agent)', relationship: 'Motores de identidade e políticas de autorização centralizadas.' },
+      ],
+      summary: [
+        'OIDC autentica o utilizador (ID Token); OAuth 2.0 autoriza APIs (Access Token via Auth Code + PKCE ou Client Credentials).',
+        'Validar `alg`, assinatura JWKS, `iss`, `aud` e `exp` nos tokens e aplicar sempre verificação anti-BOLA nos objetos.',
+      ],
+    },
   ],
 };

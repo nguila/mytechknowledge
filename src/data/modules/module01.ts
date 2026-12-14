@@ -1146,5 +1146,125 @@ models:
         'O padrão Write-Audit-Publish previne a propagação de dados corrompidos até ao consumidor final.',
       ],
     },
+    {
+      id: 'mod01-cap11',
+      number: '11',
+      title: 'Data Lakehouse (Apache Iceberg / Delta Lake) e Data Mesh',
+      subtitle: 'Open Table Formats com transações ACID sobre Object Storage, Time Travel, compactação e descentralização por domínios Data Mesh.',
+      definition: [
+        'O Data Lakehouse é uma arquitetura que combina o armazenamento económico em Object Storage (S3/ADLS/GCS) e suporte multi-formato do Data Lake com transações ACID, controlo de esquema, Time Travel e indexação de metadados típicos de um Data Warehouse, através de Open Table Formats como Apache Iceberg, Delta Lake e Apache Hudi.',
+        'Data Mesh é um paradigma sociotécnico organizacional (proposto por Zhamak Dehghani) que descentraliza a responsabilidade pelos dados analíticos para as equipas de domínio que os produzem, tratando os dados como produtos governados sobre uma plataforma self-service.',
+      ],
+      theory: [
+        'Em Data Lakes Hive tradicionais sobre Parquet, as transações não eram atómicas (`INSERT OVERWRITE` falhado deixava partições corrompidas), listar milhões de ficheiros em S3 (`LIST` API) era lento e operações `UPDATE/DELETE` (exigidas por RGPD ou CDC) requeriam reescrever partições inteiras.',
+        'Formatos como o Apache Iceberg introduzem uma camada de catálogo atómico + árvore hierárquica de metadados (Metadata File -> Manifest List -> Manifest Files com estatísticas min/max por coluna -> ficheiros Parquet). Leitores veem um snapshot consistente imutável, enquanto escritores concorrentes usam Optimistic Concurrency Control (OCC) via swap atómico do ponteiro do catálogo.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod01-cap11-sub01',
+          title: 'Time Travel, Hidden Partitioning e Compactação',
+          content: [
+            'Time Travel permite consultar exatamente o estado da tabela num snapshot passado (`FOR SYSTEM_TIME AS OF`), essencial para auditoria, reprodutibilidade de modelos ML e rollback instantâneo.',
+            'Hidden Partitioning (Iceberg) calcula transformações de partição (`days(event_ts)`, `bucket(16, user_id)`) nos metadados sem obrigar o analista a filtrar manualmente por colunas derivadas.',
+            'Compactação periódica (`rewrite_data_files`) funde milhares de ficheiros pequenos gerados por ingestão streaming em ficheiros Parquet ótimos (128–512 MB) mantendo leituras rápidas.',
+          ],
+        },
+        {
+          id: 'mod01-cap11-sub02',
+          title: 'Os 4 Princípios do Data Mesh',
+          content: [
+            '1. Domain-Oriented Ownership: cada domínio (Pagamentos, Logística) é dono dos seus Data Products.',
+            '2. Data as a Product: dados expostos com SLA, documentação, esquemas estáveis e qualidade garantida.',
+            '3. Self-Serve Data Platform: equipa de plataforma fornece infraestrutura abstrata (Iceberg, catálogo, CI/CD) para reduzir atrito.',
+            '4. Federated Computational Governance: padrões globais automáticos (interoperabilidade, RGPD, tags PII) aplicados transversalmente.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Arquitetura em camadas de uma tabela Apache Iceberg no Lakehouse: Catálogo Atómico -> Metadados Snapshot -> Manifests com Pruning -> Ficheiros Parquet em S3.',
+        ],
+        components: [
+          {
+            name: 'Catalog (REST / Polaris / Unity / Glue)',
+            role: 'Mantém o ponteiro atómico para o ficheiro de metadados atual de cada tabela.',
+            details: 'Garante isolamento Serializable/Snapshot entre múltiplos motores (Spark, Trino, Flink).',
+          },
+          {
+            name: 'Metadata & Manifests (Min/Max Pruning)',
+            role: 'Armazena estatísticas de cada ficheiro Parquet permitindo saltar 95% dos ficheiros antes de os abrir.',
+            details: 'Suporta Schema Evolution seguro por IDs de coluna (sem quebrar dados antigos).',
+          },
+          {
+            name: 'Data Files & Delete Files (MoR vs CoW)',
+            role: 'Copy-on-Write reescreve ficheiro afetado na escrita; Merge-on-Read grava ficheiros delta de delete rápidos.',
+            details: 'MoR acelera CDC/streaming; CoW maximiza velocidade de leitura BI.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Consulta histórica (Time Travel), merge incremental CDC e manutenção de compactação numa tabela Apache Iceberg via Spark SQL.',
+      ],
+      codeExamples: [
+        {
+          title: 'Operações ACID, Time Travel e Compactação em Apache Iceberg (SQL)',
+          language: 'sql',
+          explanation:
+            'Demonstra criação de tabela Iceberg com Hidden Partitioning, atualização transacional MERGE, consulta histórica e compactação de ficheiros pequenos.',
+          code: `CREATE TABLE lakehouse.silver.orders (
+    order_id     BIGINT,
+    customer_id  BIGINT,
+    status       STRING,
+    total_eur    DECIMAL(12,2),
+    updated_at   TIMESTAMP
+)
+USING iceberg
+PARTITIONED BY (days(updated_at), bucket(16, customer_id))
+TBLPROPERTIES (
+    'write.delete.mode' = 'merge-on-read',
+    'write.update.mode' = 'merge-on-read',
+    'format-version' = '2'
+);
+
+-- Time Travel para auditar estado exato antes de um incidente
+SELECT status, COUNT(*)
+FROM lakehouse.silver.orders TIMESTAMP AS OF '2026-11-18 09:00:00'
+GROUP BY status;
+
+-- Manutenção: compactar ficheiros pequenos e expirar snapshots antigos (> 7 dias)
+CALL lakehouse.system.rewrite_data_files(table => 'silver.orders');
+CALL lakehouse.system.expire_snapshots(table => 'silver.orders', older_than => TIMESTAMP '2026-11-11 00:00:00');`,
+        },
+      ],
+      comparisonTable: {
+        title: 'Comparativo de Open Table Formats no Lakehouse',
+        headers: ['Capacidade', 'Apache Iceberg', 'Delta Lake', 'Apache Hudi'],
+        rows: [
+          ['Foco Principal', 'Agnóstico de motor (Trino, Spark, Flink, Snowflake)', 'Forte ecossistema Spark/Databricks + UniForm', 'Upserts rápidos de baixa latência (Copy-on-Write / MoR)'],
+          ['Hidden Partitioning', 'Nativo por expressões de coluna', 'Suportado via Liquid Clustering (versões recentes)', 'Baseado em chaves de partição/record key'],
+          ['Schema Evolution', 'Por Field IDs únicos (seguro em renomeações)', 'Suportado via column mapping', 'Via Avro schema evolution'],
+        ],
+      },
+      advantages: [
+        'Elimina vendor lock-in de formatos proprietários permitindo que Spark, Trino, Flink e DuckDB partilhem exatamente os mesmos dados ACID em S3.',
+      ],
+      limitations: [
+        'Exige rotinas regulares de manutenção (compactação de ficheiros pequenos, remoção de ficheiros órfãos e expiração de snapshots).',
+      ],
+      bestPractices: [
+        'Agendar `rewrite_data_files` e `expire_snapshots` periodicamente para manter performance de metadados e leitura.',
+        'Adotar Data Mesh apenas quando a organização tem maturidade de plataforma self-service; caso contrário resulta em silos fragmentados ("Data Mess").',
+      ],
+      enterpriseUseCases: [
+        'Plataforma de dados bancária substituindo pipelines separados Lake+DW por um Lakehouse Iceberg único acedido por Trino (BI) e Spark (ML).',
+      ],
+      relatedTechnologies: [
+        { name: 'Trino / DuckDB / Apache Polaris', relationship: 'Motores SQL e catálogos abertos REST compatíveis nativamente com Iceberg.' },
+      ],
+      summary: [
+        'Apache Iceberg e Delta Lake trazem transações ACID, Time Travel e Schema Evolution para Object Storage económico.',
+        'Data Mesh descentraliza propriedade dos dados para domínios sob governança federada e plataforma self-service.',
+      ],
+    },
   ],
 };

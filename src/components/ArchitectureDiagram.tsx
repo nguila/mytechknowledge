@@ -102,6 +102,38 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Linha Temporal RPO/RTO e Topologias de Disaster Recovery',
     caption: 'Relação entre perda máxima aceitável (RPO), tempo de retoma (RTO) e arquiteturas Backup & Restore, Pilot Light, Warm Standby e Active-Active.',
   },
+  'btree-bookmark-lookup': {
+    title: 'Estrutura B+Tree, Covering Index e Bookmark Lookup',
+    caption: 'Navegação balanceada Root -> Branch -> Leaf (lista duplamente ligada) e diferença entre Index-Only Scan (INCLUDE) vs. salto aleatório ao Heap/Clustered Table.',
+  },
+  'k8s-networkpolicy-packet': {
+    title: 'Anatomia de um Packet e Avaliação NetworkPolicy no Kubernetes',
+    caption: 'Filtragem CNI/eBPF na interface veth do Pod: Default Deny seguido de regras aditivas por Namespace/Pod Labels e porta TCP.',
+  },
+  'linux-process-lifecycle': {
+    title: 'Ciclo de Vida de Processos Linux, Estados (R/S/D/Z) e Sinais',
+    caption: 'Transições entre criação fork/exec, execução, sono ininterrupto I/O (estado D contabilizado no Load Average) e proteção contra OOM Killer.',
+  },
+  'tcp-state-machine': {
+    title: 'Máquina de Estados TCP: Handshake, TIME_WAIT e CLOSE_WAIT',
+    caption: 'Fluxo de estabelecimento 3-Way Handshake, encerramento 4-Way FIN, retenção normal TIME_WAIT e diagnóstico de fugas CLOSE_WAIT na aplicação.',
+  },
+  'db-expand-contract': {
+    title: 'Migrações Zero-Downtime com Padrão Expand-and-Contract',
+    caption: 'Evolução segura de schema durante Rolling Updates combinando expansão retrocompatível, dual-write com backfill e remoção final (contract).',
+  },
+  'lakehouse-iceberg-architecture': {
+    title: 'Arquitetura Open Table Format (Apache Iceberg) no Lakehouse',
+    caption: 'Separação entre ponteiro atómico no Catálogo, árvore de metadados (Snapshots, Manifest Lists, Manifests) e ficheiros Parquet imutáveis com Data Skipping.',
+  },
+  'resilience-circuit-breaker': {
+    title: 'Padrões de Resiliência: Rate Limiting, Idempotência e Circuit Breaker',
+    caption: 'Defesa em camadas contra falhas em cascata: proteção de entrada, isolamento Bulkhead, máquina de estados Circuit Breaker e retries com Full Jitter.',
+  },
+  'oauth2-oidc-pkce-flow': {
+    title: 'Fluxo OAuth 2.0 Authorization Code + PKCE e Validação Zero-Trust',
+    caption: 'Troca segura via S256 code_verifier, verificação de assinatura assimétrica JWKS (RS256) e controlo anti-BOLA ao nível do recurso.',
+  },
 };
 
 function BoxNode({
@@ -863,6 +895,243 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={192} y1={170} x2={208} y2={170} />
           <Arrow x1={370} y1={170} x2={386} y2={170} />
           <Arrow x1={548} y1={170} x2={564} y2={170} />
+        </svg>
+      );
+
+    case 'btree-bookmark-lookup':
+      return (
+        <svg viewBox="0 0 760 245" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={456} h={218} label="ÁRVORE B+TREE (CHAVES ORDENADAS)" />
+          <BoxNode x={154} y={40} w={180} h={38} title="Root Page [.. | 500 | ..]" sub="Fanout elevado · 3-4 níveis" variant="primary" />
+          <BoxNode x={40} y={98} w={175} h={38} title="Branch [1 .. 499]" sub="Ponteiros internos" variant="neutral" />
+          <BoxNode x={274} y={98} w={175} h={38} title="Branch [500 .. 999]" sub="Ponteiros internos" variant="neutral" />
+          <Arrow x1={210} y1={78} x2={132} y2={96} />
+          <Arrow x1={278} y1={78} x2={358} y2={96} />
+
+          <BoxNode x={28} y={162} w={132} h={52} title="Leaf Page A" sub="Chaves + RID/PK" variant="accent" />
+          <BoxNode x={176} y={162} w={132} h={52} title="Leaf Page B" sub="Chaves + INCLUDE" variant="accent" />
+          <BoxNode x={324} y={162} w={134} h={52} title="Leaf Page C" sub="Lista Dupla (<->)" variant="neutral" />
+          <Arrow x1={115} y1={136} x2={94} y2={160} />
+          <Arrow x1={155} y1={136} x2={236} y2={160} />
+          <Arrow x1={362} y1={136} x2={390} y2={160} />
+          <Arrow x1={160} y1={188} x2={174} y2={188} />
+          <Arrow x1={308} y1={188} x2={322} y2={188} />
+
+          <GroupBox x={488} y={14} w={256} h={218} label="LOOKUP vs. COVERING INDEX" />
+          <BoxNode x={504} y={44} w={224} h={50} title="Covering Index (INCLUDE)" sub="Index-Only Scan (0 saltos Heap)" variant="accent" />
+          <BoxNode x={504} y={112} w={224} h={46} title="Bookmark / Key Lookup" sub="I/O aleatório se falta coluna" variant="neutral" />
+          <BoxNode x={504} y={174} w={224} h={44} title="Heap / Clustered Table" sub="Páginas de dados completas" variant="primary" />
+
+          <Arrow x1={458} y1={174} x2={502} y2={74} label="Index-Only" />
+          <Arrow x1={458} y1={188} x2={502} y2={135} label="RID" dashed />
+          <Arrow x1={616} y1={158} x2={616} y2={172} />
+        </svg>
+      );
+
+    case 'k8s-networkpolicy-packet':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={180} h={204} label="ORIGEM (CLUSTER PODS)" />
+          <BoxNode x={32} y={46} w={148} h={54} title="Pod Web (Permitido)" sub="ns: web · app=frontend" variant="accent" />
+          <BoxNode x={32} y={136} w={148} h={54} title="Pod Batch (Negado)" sub="ns: jobs · sem label" variant="muted" />
+
+          <GroupBox x={226} y={16} w={308} h={204} label="CNI / EBPF DATAPLANE (VETH FILTER)" />
+          <BoxNode x={244} y={44} w={272} h={46} title="1. Default Deny Ingress" sub="Bloqueia tudo por omissão na interface" variant="neutral" />
+          <BoxNode x={244} y={104} w={272} h={50} title="2. Regras Aditivas (Label Match)" sub="nsSelector + podSelector: app=frontend" variant="primary" />
+          <BoxNode x={244} y={168} w={272} h={38} title="3. Porta & Protocolo: TCP 5432" sub="Conntrack ALLOW vs. DROP silencioso" variant="accent" />
+          <Arrow x1={380} y1={90} x2={380} y2={102} />
+          <Arrow x1={380} y1={154} x2={380} y2={166} />
+
+          <GroupBox x={564} y={16} w={180} h={204} label="DESTINO (NS: PAYMENTS)" />
+          <BoxNode x={580} y={48} w={148} h={58} title="Pod PostgreSQL" sub="role=db · :5432" variant="primary" />
+          <BoxNode x={580} y={136} w={148} h={54} title="DROP (Timeout)" sub="Pacote descartado CNI" variant="muted" />
+
+          <Arrow x1={180} y1={72} x2={242} y2={68} label="veth0" />
+          <Arrow x1={180} y1={162} x2={242} y2={132} label="Sem Match" dashed />
+          <Arrow x1={516} y1={124} x2={578} y2={78} label="ALLOW" />
+          <Arrow x1={516} y1={186} x2={578} y2={162} label="DROP" dashed />
+        </svg>
+      );
+
+    case 'linux-process-lifecycle':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={394} h={198} label="ESTADOS DE PROCESSO NO KERNEL LINUX" />
+          <BoxNode x={30} y={46} w={116} h={48} title="fork() / exec()" sub="Novo PID criado" variant="neutral" />
+          <BoxNode x={172} y={46} w={114} h={48} title="R · Running" sub="CPU / Runqueue" variant="primary" />
+          <BoxNode x={172} y={136} w={114} h={48} title="S · Sleep (Int.)" sub="Rede / Timer" variant="accent" />
+          <BoxNode x={30} y={136} w={116} h={48} title="D · Disk Sleep" sub="I/O (Sem SIGKILL)" variant="muted" />
+          <BoxNode x={302} y={46} w={94} h={48} title="Z · Zombie" sub="Falta wait()" variant="muted" />
+          <BoxNode x={302} y={136} w={94} h={48} title="T · Stopped" sub="SIGSTOP" variant="neutral" />
+          <Arrow x1={146} y1={70} x2={170} y2={70} />
+          <Arrow x1={229} y1={94} x2={229} y2={134} label="wait" />
+          <Arrow x1={172} y1={160} x2={148} y2={160} />
+          <Arrow x1={286} y1={70} x2={300} y2={70} />
+          <Arrow x1={276} y1={94} x2={316} y2={134} dashed />
+
+          <GroupBox x={426} y={16} w={318} h={198} label="SINAIS POSIX, LOAD & OOM KILLER" />
+          <BoxNode x={444} y={44} w={282} h={46} title="SIGTERM (15) vs. SIGKILL (9)" sub="Shutdown gracioso vs. Morte imediata" variant="accent" />
+          <BoxNode x={444} y={102} w={282} h={46} title="Load Average = Estado R + Estado D" sub="Load alto c/ CPU baixa = Gargalo I/O" variant="primary" />
+          <BoxNode x={444} y={158} w={282} h={44} title="OOM Killer & oom_score_adj" sub="Proteger daemons críticos (-900)" variant="neutral" />
+        </svg>
+      );
+
+    case 'tcp-state-machine':
+      return (
+        <svg viewBox="0 0 760 228" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={728} h={94} label="3-WAY HANDSHAKE & LIGAÇÃO ATIVA" />
+          <BoxNode x={30} y={42} w={136} h={48} title="LISTEN (Server)" sub="Backlog (somaxconn)" variant="neutral" />
+          <BoxNode x={208} y={42} w={152} h={48} title="SYN_SENT / SYN_RECV" sub="SYN -> SYN-ACK -> ACK" variant="accent" />
+          <BoxNode x={400} y={42} w={152} h={48} title="ESTABLISHED" sub="Fluxo Ativo + Keepalive" variant="primary" />
+          <BoxNode x={594} y={42} w={134} h={48} title="ss -tanp / MTU" sub="Diagnóstico Sockets" variant="muted" />
+          <Arrow x1={166} y1={66} x2={206} y2={66} label="SYN" />
+          <Arrow x1={360} y1={66} x2={398} y2={66} label="ACK" />
+          <Arrow x1={552} y1={66} x2={592} y2={66} dashed />
+
+          <GroupBox x={16} y={120} w={728} h={94} label="ENCERRAMENTO GRACIOSO (4-WAY FIN) & SINAIS DE ALERTA" />
+          <BoxNode x={30} y={148} w={152} h={50} title="FIN_WAIT_1 / _2" sub="Lado ativo envia FIN" variant="neutral" />
+          <BoxNode x={222} y={148} w={156} h={50} title="TIME_WAIT (2x MSL)" sub="Normal (~60s) p/ atrasos" variant="accent" />
+          <BoxNode x={418} y={148} w={178} h={50} title="CLOSE_WAIT (Alerta!)" sub="App não chamou close()" variant="primary" />
+          <BoxNode x={618} y={148} w={110} h={50} title="CLOSED" sub="FD Libertado" variant="muted" />
+          <Arrow x1={182} y1={173} x2={220} y2={173} label="FIN" />
+          <Arrow x1={378} y1={173} x2={416} y2={173} label="Passivo" dashed />
+          <Arrow x1={596} y1={173} x2={616} y2={173} />
+        </svg>
+      );
+
+    case 'db-expand-contract':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={168} h={188} label="FASE 1: EXPAND" />
+          <BoxNode x={28} y={44} w={144} h={46} title="DDL Retrocompatível" sub="ADD COLUMN nova_col" variant="accent" />
+          <BoxNode x={28} y={102} w={144} h={44} title="App v1 (Em Curso)" sub="Usa apenas col_antiga" variant="neutral" />
+          <BoxNode x={28} y={156} w={144} h={36} title="Zero Locks Longos" variant="muted" />
+
+          <GroupBox x={202} y={16} w={176} h={188} label="FASE 2: DUAL-WRITE" />
+          <BoxNode x={214} y={44} w={152} h={46} title="App v1 + v2 (Rolling)" sub="Escreve em ambas cols" variant="primary" />
+          <BoxNode x={214} y={102} w={152} h={46} title="Backfill Histórico" sub="Migra linhas em lotes" variant="accent" />
+          <BoxNode x={214} y={156} w={152} h={36} title="Paridade Verificada" variant="neutral" />
+
+          <GroupBox x={396} y={16} w={172} h={188} label="FASE 3: SWITCH READ" />
+          <BoxNode x={408} y={44} w={148} h={50} title="App v2 (100% Tráfego)" sub="Lê já de nova_col" variant="primary" />
+          <BoxNode x={408} y={106} w={148} h={44} title="Pods v1 Drenados" sub="Sem leituras antigas" variant="neutral" />
+          <BoxNode x={408} y={158} w={148} h={34} title="Rollback Seguro" variant="muted" />
+
+          <GroupBox x={586} y={16} w={158} h={188} label="FASE 4: CONTRACT" />
+          <BoxNode x={598} y={44} w={134} h={52} title="Fim Dual-Write" sub="Escreve só nova_col" variant="accent" />
+          <BoxNode x={598} y={112} w={134} h={58} title="DROP col_antiga" sub="Limpeza DDL final" variant="primary" />
+
+          <Arrow x1={184} y1={110} x2={200} y2={110} />
+          <Arrow x1={378} y1={110} x2={394} y2={110} />
+          <Arrow x1={568} y1={110} x2={584} y2={110} />
+        </svg>
+      );
+
+    case 'lakehouse-iceberg-architecture':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={164} h={188} label="CATÁLOGO (ACID)" />
+          <BoxNode x={30} y={46} w={136} h={54} title="Catalog Pointer" sub="Glue / Polaris / Nessie" variant="primary" />
+          <BoxNode x={30} y={116} w={136} h={68} title="Commit Atómico" sub="CAS Swap Snapshot" variant="accent" />
+
+          <GroupBox x={204} y={16} w={322} h={188} label="CAMADA METADADOS (TIME TRAVEL)" />
+          <BoxNode x={220} y={46} w={142} h={56} title="Metadata JSON" sub="Schema + Partições" variant="neutral" />
+          <BoxNode x={220} y={120} w={142} h={64} title="Manifest List" sub="Snap S1 · Bounds" variant="accent" />
+          <BoxNode x={378} y={46} w={132} h={138} title="Manifest Files" sub="Min/Max + Nulls/Col" variant="neutral" />
+          <Arrow x1={291} y1={102} x2={291} y2={118} />
+          <Arrow x1={362} y1={148} x2={376} y2={118} />
+
+          <GroupBox x={550} y={16} w={194} h={188} label="OBJECT STORAGE (S3)" />
+          <BoxNode x={566} y={46} w={162} h={54} title="Parquet / ORC Files" sub="Hidden Partitioning" variant="primary" />
+          <BoxNode x={566} y={116} w={162} h={68} title="Deletes & Compaction" sub="CoW vs. MoR · Z-Order" variant="muted" />
+
+          <Arrow x1={166} y1={73} x2={218} y2={73} label="vN" />
+          <Arrow x1={510} y1={73} x2={564} y2={73} label="Skip" />
+          <Arrow x1={510} y1={148} x2={564} y2={148} dashed />
+        </svg>
+      );
+
+    case 'resilience-circuit-breaker':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={254} h={188} label="PROTEÇÃO DE ENTRADA & BULKHEAD" />
+          <BoxNode x={32} y={44} w={222} h={42} title="Rate Limiter (Token Bucket)" sub="Protege contra picos (HTTP 429)" variant="neutral" />
+          <BoxNode x={32} y={96} w={222} h={42} title="Idempotency Key (Redis/BD)" sub="Evita duplicação em retries" variant="accent" />
+          <BoxNode x={32} y={148} w={222} h={42} title="Bulkhead Pool Isolado" sub="Isola threads por destino" variant="primary" />
+
+          <GroupBox x={296} y={16} w={448} h={188} label="CIRCUIT BREAKER + RETRY COM FULL JITTER" />
+          <BoxNode x={314} y={44} w={126} h={54} title="CLOSED" sub="Tráfego normal" variant="primary" />
+          <BoxNode x={464} y={44} w={132} h={54} title="OPEN (Fail-Fast)" sub="Rejeita em <1ms" variant="muted" />
+          <BoxNode x={618} y={44} w={110} h={54} title="HALF-OPEN" sub="Sonda N reqs" variant="accent" />
+          <BoxNode x={314} y={128} w={414} h={56} title="Retry Exponencial + Full Jitter (rand(0, cap))" sub="Impede Thundering Herd durante recuperação do serviço" variant="neutral" />
+
+          <Arrow x1={254} y1={117} x2={312} y2={74} />
+          <Arrow x1={440} y1={71} x2={462} y2={71} label=">" />
+          <Arrow x1={596} y1={71} x2={616} y2={71} label="TTL" />
+          <Arrow x1={377} y1={98} x2={377} y2={126} dashed />
+        </svg>
+      );
+
+    case 'oauth2-oidc-pkce-flow':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={728} h={102} label="FLUXO OAUTH 2.0 AUTHORIZATION CODE + PKCE (S256)" />
+          <BoxNode x={30} y={44} w={148} h={54} title="1. Cliente SPA / App" sub="code_verifier + Hash" variant="neutral" />
+          <BoxNode x={222} y={44} w={162} h={54} title="2. Auth Server (IdP)" sub="Login MFA -> Auth Code" variant="accent" />
+          <BoxNode x={428} y={44} w={150} h={54} title="3. Token Exchange" sub="Code + Verifier -> JWT" variant="primary" />
+          <BoxNode x={614} y={44} w={114} h={54} title="4. JWKS Endpoint" sub="Chaves Públicas" variant="muted" />
+          <Arrow x1={178} y1={71} x2={220} y2={71} label="S256" />
+          <Arrow x1={384} y1={71} x2={426} y2={71} label="Code" />
+          <Arrow x1={578} y1={71} x2={612} y2={71} label="RS256" dashed />
+
+          <GroupBox x={16} y={128} w={728} h={84} label="VALIDAÇÃO ESTRITA NA API RESOURCE SERVER (ZERO TRUST)" />
+          <BoxNode x={30} y={152} w={166} h={46} title="Bearer JWT (Header)" sub="Exige alg=RS256 + kid" variant="neutral" />
+          <BoxNode x={230} y={152} w={178} h={46} title="Validação Claims" sub="iss · aud · exp · nbf" variant="accent" />
+          <BoxNode x={442} y={152} w={156} h={46} title="RBAC / Anti-BOLA" sub="owner_id == sub" variant="primary" />
+          <BoxNode x={622} y={152} w={106} h={46} title="Recurso API" sub="200 OK / 403" variant="neutral" />
+          <Arrow x1={196} y1={175} x2={228} y2={175} />
+          <Arrow x1={408} y1={175} x2={440} y2={175} />
+          <Arrow x1={598} y1={175} x2={620} y2={175} />
         </svg>
       );
   }

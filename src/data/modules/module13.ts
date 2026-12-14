@@ -982,5 +982,86 @@ fi`,
         'A ordem de arranque (DNS/AD -> BD -> App) e o isolamento de rede por NAT são essenciais para testes seguros.',
       ],
     },
+    {
+      id: 'mod13-cap10',
+      number: '10',
+      title: 'Infraestrutura SAN/Fibre Channel, Bibliotecas LTO WORM e Air-Gap Físico',
+      subtitle: 'Zoning Fibre Channel (WWPN), ALUA multipath em Proxies SAN, fita magnética LTO-9/LTO-8 WORM, Tape Libraries e custódia off-site.',
+      definition: [
+        'A camada física de transporte em bloco (SAN Fibre Channel) sustenta leituras Direct SAN de altíssimo débito sem passar pela rede TCP/IP corporativa, enquanto as bibliotecas de fitas magnéticas LTO (Linear Tape-Open) com cartuchos WORM representam a linha final de defesa Air-Gap físico imune a qualquer ataque de rede.',
+      ],
+      theory: [
+        'Numa rede Fibre Channel (FC), cada placa HBA e cada porta do storage possui um identificador mundial único de 64 bits (WWPN - World Wide Port Name). Para segurança e isolamento de tráfego, os switches FC (Brocade/Cisco MDS) implementam Zoning (Single-Initiator-Single-Target ou Smart Zoning): um Backup Proxy Direct SAN apenas enxerga as portas-alvo do storage onde reside a LUN e nunca interfere com servidores de produção.',
+        'Já em bibliotecas LTO-8 (12 TB nativos / 30 TB comprimidos) e LTO-9 (18 TB nativos / 45 TB comprimidos), quando um cartucho é ejetado pelo braço robótico para uma slot offline ou transportado em cofre externo (Iron Mountain / banco), fica fisicamente desconectado de qualquer eletricidade ou rede — um verdadeiro Air-Gap físico intransponível remotamente.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod13-cap10-sub01',
+          title: 'LTO WORM Cartridges e Shoe-Shining',
+          content: [
+            'Cartuchos LTO WORM (identificáveis pela cor distinta e memória CM interna) impedem fisicamente na cabeça de gravação do drive que blocos já escritos sejam sobrescritos ou apagados antes da destruição física.',
+            'Para evitar "Shoe-Shining" (desgaste prematuro quando o servidor envia dados mais devagar do que a velocidade mínima da fita fazendo o drive parar e rebobinar constantemente), os dados devem passar primeiro por um repositório em disco rápido (Disk-to-Disk-to-Tape — D2D2T) para alimentar os drives LTO em streaming contínuo.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Arquitetura D2D2T: Storage Produção (FC Fabric A/B) -> Proxy Direct SAN -> Repositório XFS rápido -> Tape Server -> Tape Library LTO WORM.',
+        ],
+        components: [
+          {
+            name: 'Dual FC Fabric & Zoning',
+            role: 'Dois switches físicos independentes (Fabric A e Fabric B) garantindo redundância de caminho sem loops.',
+            details: 'Exige Masking read-only no storage array para LUNs apresentadas ao Proxy Veeam/Backup.',
+          },
+          {
+            name: 'LTO-8 / LTO-9 Drives + LTFS / WORM',
+            role: 'Gravação sequencial de altíssima densidade e durabilidade magnética de 15–30 anos.',
+            details: 'Encriptação hardware AES-256 nativa no drive sem penalizar CPU do servidor.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Inspeção de HBA WWPNs, estado de links Fibre Channel e drives de fita em servidores Linux de Backup Proxy / Tape Server.',
+      ],
+      codeExamples: [
+        {
+          title: 'Diagnóstico Fibre Channel HBA e Tape Library em Linux (`systool` / `mtx`)',
+          language: 'bash',
+          explanation:
+            'Verifica WWPNs, velocidade negociada (16/32 Gbps), erros de link ótico e inventário de slots numa biblioteca de fitas SCSI.',
+          code: `# 1. Listar HBAs Fibre Channel, WWPN e velocidade do link
+systool -c fc_host -v | grep -E "Class Device|port_name|port_state|speed"
+
+# 2. Verificar contadores físicos de erro de fibra (invalid_tx_word, link_failure)
+cat /sys/class/fc_host/host*/statistics/link_failure_count
+cat /sys/class/fc_host/host*/statistics/invalid_crc_count
+
+# 3. Inspecionar braço robótico (/dev/changer) e drives LTO disponíveis
+lsscsi -g | grep -E "tape|mediumx"
+mtx -f /dev/changer status | head -n 25`,
+        },
+      ],
+      advantages: [
+        'Zero consumo energético em prateleira, longevidade extrema (15–30 anos), custo por TB baixíssimo em escala e Air-Gap físico inexpugnável.',
+      ],
+      limitations: [
+        'Acesso estritamente sequencial (latência alta de montagem/rewind para File-Level Recovery granular), devendo funcionar sempre atrás de um tier em disco rápido (D2D2T).',
+      ],
+      bestPractices: [
+        'Apresentar LUNs de produção ao Backup Proxy Direct SAN estritamente em modo Read-Only ou com snapshots hardware quando suportado; em sistemas Windows, manter discos SAN offline (`automount disable` no `diskpart`) para o Windows não tentar escrever assinaturas NTFS nas LUNs VMFS.',
+        'Ativar sempre encriptação nas fitas com chaves guardadas fora da biblioteca.',
+      ],
+      enterpriseUseCases: [
+        'Setor público, investigação científica, arquivos audiovisuais e bancos mantendo cópias mensais/anuais imutáveis offline.',
+      ],
+      relatedTechnologies: [
+        { name: 'Brocade FOS / Cisco NX-OS SAN', relationship: 'Sistemas operativos de switches Fibre Channel para gestão de Zoning.' },
+      ],
+      summary: [
+        'Direct SAN sobre Fibre Channel exige Zoning correto e proteção contra escrita acidental do SO no Proxy.',
+        'D2D2T com cartuchos LTO WORM combina restauros rápidos em disco com Air-Gap físico real contra ransomware.',
+      ],
+    },
   ],
 };

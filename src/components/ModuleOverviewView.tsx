@@ -1,22 +1,64 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
-import { ModuleData } from '../types/knowledge';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Info,
+  Terminal,
+} from 'lucide-react';
+import { ModuleData, ModuleSetupPhase } from '../types/knowledge';
+import { CodeBlock } from './CodeBlock';
 import { ModuleIcon } from './ModuleIcon';
 
 interface ModuleOverviewViewProps {
   module: ModuleData;
+  initialTab?: 'chapters' | 'setup';
+  onTabChange?: (tab: 'chapters' | 'setup') => void;
   onBackToDashboard: () => void;
   onSelectChapter: (chapterId: string, subtopicId?: string) => void;
 }
 
+const PHASE_STYLES: Record<ModuleSetupPhase, { num: string; badge: string }> = {
+  Instalar: {
+    num: '01',
+    badge:
+      'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  },
+  Configurar: {
+    num: '02',
+    badge:
+      'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/60 dark:text-blue-300',
+  },
+  Testar: {
+    num: '03',
+    badge:
+      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300',
+  },
+};
+
 export function ModuleOverviewView({
   module,
+  initialTab = 'chapters',
+  onTabChange,
   onBackToDashboard,
   onSelectChapter,
 }: ModuleOverviewViewProps) {
+  const [activeTab, setActiveTab] = useState<'chapters' | 'setup'>(initialTab);
   const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(module.chapters.map((c) => [c.id, true]))
   );
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab, module.id]);
+
+  const selectTab = (tab: 'chapters' | 'setup') => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
 
   const toggleChapter = (chapterId: string) => {
     setExpandedChapters((prev) => ({ ...prev, [chapterId]: !prev[chapterId] }));
@@ -29,6 +71,8 @@ export function ModuleOverviewView({
   const collapseAll = () => {
     setExpandedChapters({});
   };
+
+  const setupGuide = module.setupGuide;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
@@ -49,7 +93,7 @@ export function ModuleOverviewView({
       </nav>
 
       {/* Cabeçalho do Módulo */}
-      <header className="mt-5 border-b border-slate-200 pb-8 dark:border-slate-800">
+      <header className="mt-5 pb-6">
         <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400">
           <span className="font-mono font-semibold text-blue-700 dark:text-blue-400">
             Módulo {module.number}
@@ -95,7 +139,7 @@ export function ModuleOverviewView({
         </div>
 
         {module.chapters.length > 0 && (
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onSelectChapter(module.chapters[0].id)}
@@ -104,121 +148,300 @@ export function ModuleOverviewView({
               Iniciar leitura pelo Capítulo 01
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
+
+            {setupGuide && activeTab !== 'setup' && (
+              <button
+                type="button"
+                onClick={() => selectTab('setup')}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+              >
+                <Terminal className="h-4 w-4" aria-hidden="true" />
+                Instalar, Configurar e Testar
+              </button>
+            )}
           </div>
         )}
       </header>
 
-      {/* Índice Expansível de Capítulos e Subcapítulos */}
-      <section className="mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-            Estrutura e Capítulos do Módulo
-          </h2>
-          <div className="flex items-center gap-3 text-xs font-medium">
-            <button
-              type="button"
-              onClick={expandAll}
-              className="text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
-            >
-              Expandir tudo
-            </button>
-            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={collapseAll}
-              className="text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
-            >
-              Recolher tudo
-            </button>
-          </div>
-        </div>
+      {/* Separadores de Navegação do Módulo */}
+      <div
+        role="tablist"
+        aria-label="Vista do módulo"
+        className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'chapters'}
+          onClick={() => selectTab('chapters')}
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+            activeTab === 'chapters'
+              ? 'border-blue-700 text-blue-700 dark:border-blue-400 dark:text-blue-400'
+              : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200'
+          }`}
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          <span>Capítulos e Documentação</span>
+          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+            {module.chapters.length}
+          </span>
+        </button>
 
-        <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-          {module.chapters.map((chapter) => {
-            const isExpanded = Boolean(expandedChapters[chapter.id]);
-            return (
-              <div key={chapter.id} className="p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
+        {setupGuide && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'setup'}
+            onClick={() => selectTab('setup')}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+              activeTab === 'setup'
+                ? 'border-blue-700 text-blue-700 dark:border-blue-400 dark:text-blue-400'
+                : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200'
+            }`}
+          >
+            <Terminal className="h-4 w-4" aria-hidden="true" />
+            <span>Instalar, Configurar e Testar</span>
+            <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+              Guia Prático
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Conteúdo do Separador 1: Capítulos */}
+      {activeTab === 'chapters' && (
+        <section role="tabpanel" className="mt-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              Estrutura e Capítulos do Módulo
+            </h2>
+            <div className="flex items-center gap-3 text-xs font-medium">
+              <button
+                type="button"
+                onClick={expandAll}
+                className="text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                Expandir tudo
+              </button>
+              <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={collapseAll}
+                className="text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                Recolher tudo
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            {module.chapters.map((chapter) => {
+              const isExpanded = Boolean(expandedChapters[chapter.id]);
+              return (
+                <div key={chapter.id} className="p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleChapter(chapter.id)}
+                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                        aria-label={isExpanded ? 'Recolher subsecções' : 'Expandir subsecções'}
+                        aria-expanded={isExpanded}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onSelectChapter(chapter.id)}
+                          className="text-left font-display text-base font-semibold text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-400"
+                        >
+                          <span className="mr-2 font-mono text-sm text-blue-700 tabular-nums dark:text-blue-400">
+                            {chapter.number}.
+                          </span>
+                          {chapter.title}
+                        </button>
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                          {chapter.subtitle}
+                        </p>
+                      </div>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => toggleChapter(chapter.id)}
-                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                      aria-label={isExpanded ? 'Recolher subsecções' : 'Expandir subsecções'}
-                      aria-expanded={isExpanded}
+                      onClick={() => onSelectChapter(chapter.id)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 whitespace-nowrap dark:border-slate-700 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
                     >
-                      {isExpanded ? (
-                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      )}
+                      Ler capítulo
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
-
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onSelectChapter(chapter.id)}
-                        className="text-left font-display text-base font-semibold text-slate-900 hover:text-blue-700 dark:text-white dark:group-hover:text-blue-300 dark:hover:text-blue-400"
-                      >
-                        <span className="mr-2 font-mono text-sm text-blue-700 tabular-nums dark:text-blue-400">
-                          {chapter.number}.
-                        </span>
-                        {chapter.title}
-                      </button>
-                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                        {chapter.subtitle}
-                      </p>
-                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onSelectChapter(chapter.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 whitespace-nowrap dark:border-slate-700 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
-                  >
-                    Ler capítulo
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  {isExpanded && (
+                    <div className="mt-3 ml-10 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                      {chapter.technicalDetails.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => onSelectChapter(chapter.id, sub.id)}
+                          className="block w-full rounded-md px-2.5 py-1 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-blue-700 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-blue-400"
+                        >
+                          {sub.title}
+                        </button>
+                      ))}
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                        <span>Definição e Teoria</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Arquitetura e Componentes</span>
+                        {chapter.codeExamples.length > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{chapter.codeExamples.length} exemplo(s) técnico(s)</span>
+                          </>
+                        )}
+                        {chapter.architecture.diagramId && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>Diagrama incluído</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-                {isExpanded && (
-                  <div className="mt-3 ml-10 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800/80">
-                    {chapter.technicalDetails.map((sub) => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => onSelectChapter(chapter.id, sub.id)}
-                        className="block w-full rounded-md px-2.5 py-1 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-blue-700 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-blue-400"
-                      >
-                        {sub.title}
-                      </button>
-                    ))}
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                      <span>Definição e Teoria</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Arquitetura e Componentes</span>
-                      {chapter.codeExamples.length > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{chapter.codeExamples.length} exemplo(s) técnico(s)</span>
-                        </>
-                      )}
-                      {chapter.architecture.diagramId && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>Diagrama incluído</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
+      {/* Conteúdo do Separador 2: Instalação, Configuração e Testes */}
+      {activeTab === 'setup' && setupGuide && (
+        <section role="tabpanel" className="mt-7 space-y-6">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
+                  Manual Operacional · Instalar → Configurar → Testar
+                </div>
+                <h2 className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
+                  {setupGuide.title}
+                </h2>
               </div>
-            );
-          })}
-        </div>
-      </section>
+            </div>
+
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {setupGuide.summary}
+            </p>
+
+            {/* Aplicações abrangidas */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Aplicações abrangidas:
+              </span>
+              {setupGuide.applications.map((app) => (
+                <span
+                  key={app}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                >
+                  {app}
+                </span>
+              ))}
+            </div>
+
+            {/* Nota de ambiente */}
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-blue-200/80 bg-blue-50/50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-blue-900/50 dark:bg-blue-950/25 dark:text-slate-300">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-slate-900 dark:text-white">Requisitos de ambiente: </strong>
+                {setupGuide.environmentNotes}
+              </span>
+            </div>
+          </div>
+
+          {/* Etapas Sequenciais (Instalar -> Configurar -> Testar) */}
+          <div className="space-y-6">
+            {setupGuide.steps.map((step, idx) => {
+              const pStyle = PHASE_STYLES[step.phase];
+              return (
+                <article
+                  key={`${step.phase}-${idx}`}
+                  className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${pStyle.badge}`}
+                    >
+                      <span>{pStyle.num}</span>
+                      <span>·</span>
+                      <span>{step.phase}</span>
+                    </span>
+                    <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {step.appName}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {step.description}
+                  </p>
+
+                  {step.prerequisites && step.prerequisites.length > 0 && (
+                    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        Pré-requisitos
+                      </div>
+                      <ul className="mt-1.5 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                        {step.prerequisites.map((req, rIdx) => (
+                          <li key={rIdx} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
+                            <span>{req}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="mt-4">
+                    <CodeBlock
+                      title={step.code.title}
+                      language={step.code.language}
+                      code={step.code.code}
+                      explanation={step.code.explanation}
+                    />
+                  </div>
+
+                  <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                    <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                      Critérios de Validação
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {step.verificationCriteria.map((crit, cIdx) => (
+                        <li key={cIdx} className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            aria-hidden="true"
+                          />
+                          <span>{crit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

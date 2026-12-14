@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, LayoutDashboard, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LayoutDashboard, Terminal, X } from 'lucide-react';
 import { MODULES } from '../data';
 import { ModuleIcon } from './ModuleIcon';
 
 interface SidebarProps {
   activeModuleId: string | null;
+  activeModuleTab?: 'chapters' | 'setup';
   activeChapterId: string | null;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onSelectDashboard: () => void;
-  onSelectModule: (moduleId: string) => void;
+  onSelectModule: (moduleId: string, tab?: 'chapters' | 'setup') => void;
   onSelectChapter: (moduleId: string, chapterId: string, subtopicId?: string) => void;
 }
 
 export function Sidebar({
   activeModuleId,
+  activeModuleTab,
   activeChapterId,
   mobileOpen,
   onCloseMobile,
@@ -135,6 +137,25 @@ export function Sidebar({
 
                 {isExpanded && (
                   <ul className="mt-1 ml-6 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-800">
+                    {mod.setupGuide && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectModule(mod.id, 'setup');
+                            onCloseMobile();
+                          }}
+                          className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                            isModuleActive && activeModuleTab === 'setup'
+                              ? 'bg-blue-50 font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
+                              : 'text-blue-700 hover:bg-blue-50/70 dark:text-blue-400 dark:hover:bg-blue-950/30'
+                          }`}
+                        >
+                          <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Instalar, Configurar e Testar</span>
+                        </button>
+                      </li>
+                    )}
                     {mod.chapters.map((ch) => {
                       const isChapterActive = activeChapterId === ch.id;
                       const isChapterExpanded = Boolean(expandedChapters[ch.id]);

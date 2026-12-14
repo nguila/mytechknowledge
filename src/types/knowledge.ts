@@ -80,7 +80,15 @@ export type DiagramId =
   | 'veeam-vmware-vadp'
   | 'kasten-k8s-protection'
   | 'netapp-snapmirror-activeiq'
-  | 'bcdr-tiers-rpo-rto';
+  | 'bcdr-tiers-rpo-rto'
+  | 'btree-bookmark-lookup'
+  | 'k8s-networkpolicy-packet'
+  | 'linux-process-lifecycle'
+  | 'tcp-state-machine'
+  | 'db-expand-contract'
+  | 'lakehouse-iceberg-architecture'
+  | 'resilience-circuit-breaker'
+  | 'oauth2-oidc-pkce-flow';
 
 export interface ChapterContent {
   id: string;
@@ -120,8 +128,29 @@ export interface ModuleMetadata {
   objectives: string[];
 }
 
+export type ModuleSetupPhase = 'Instalar' | 'Configurar' | 'Testar';
+
+export interface ModuleSetupStep {
+  phase: ModuleSetupPhase;
+  appName: string;
+  title: string;
+  description: string;
+  prerequisites?: string[];
+  code: CodeExample;
+  verificationCriteria: string[];
+}
+
+export interface ModuleSetupGuide {
+  title: string;
+  summary: string;
+  applications: string[];
+  environmentNotes: string;
+  steps: ModuleSetupStep[];
+}
+
 export interface ModuleData extends ModuleMetadata {
   chapters: ChapterContent[];
+  setupGuide?: ModuleSetupGuide;
 }
 
 export interface SearchResult {

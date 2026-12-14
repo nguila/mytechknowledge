@@ -958,5 +958,95 @@ resource "aws_backup_plan" "tier1_plan" {
         'O padrão ouro é seleção por Tags + Cópia Cross-Account + Cross-Region + Vault Lock imutável.',
       ],
     },
+    {
+      id: 'mod14-cap10',
+      number: '10',
+      title: 'Troubleshooting Avançado de Performance: Repositórios, NFS/SMB e Deduplicação',
+      subtitle: 'Diagnóstico de IOPS aleatórios em Synthetic Full/Merge, tuning NFS (`nconnect`)/SMB Multichannel, MTU/Jumbo Frames e Re-Hydration Penalty.',
+      definition: [
+        'O troubleshooting avançado de performance em proteção de dados identifica estrangulamentos ocultos de throughput e latência entre Data Movers, rede de armazenamento e discos do repositório, distinguindo limitações de IOPS aleatórios em merges/deduplicação de problemas de transporte TCP/NFS/SMB.',
+      ],
+      theory: [
+        'Muitos administradores dimensionam repositórios apenas em GB/s sequenciais, esquecendo que operações de Merge (Forever Forward Incremental), compactação e leitura de dados deduplicados (Re-Hydration) geram milhares de IOPS aleatórios pequenos. Numa matriz de discos SATA/NL-SAS RAID-6 sem cache NVMe ou Reflink/ReFS, um Synthetic Full cai facilmente para 20 MB/s causando "Target Bottleneck 99%".',
+        'Na camada de transporte NAS, uma única sessão TCP NFSv3/v4 tradicional fica frequentemente limitada a um único núcleo de CPU ou uma única interface; opções modernas como `nconnect=8` (Linux NFS) ou SMB Multichannel + RSS (Windows/ONTAP) distribuem fluxos por múltiplas ligações TCP em paralelo saturando links de 25/40/100 Gbps.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod14-cap10-sub01',
+          title: 'Sintomas de Gargalo em Deduplicação e Cache Miss',
+          content: [
+            'Quando o índice de hashes de um appliance de deduplicação (ou servidor ReFS/ZFS) excede a RAM disponível, cada verificação de bloco obriga a leituras aleatórias no disco (Metadata Thrashing), derrubando a velocidade de ingestão e aumentando drasticamente o RTO de restauros completos.',
+          ],
+        },
+        {
+          id: 'mod14-cap10-sub02',
+          title: 'Assimetria de MTU e Fragmentação (Jumbo Frames 9000)',
+          content: [
+            'Configurar MTU 9000 apenas no servidor de backup sem que todos os switches, VLANs e storage arrays no trajeto suportem 9000 bytes causa "blackhole packets": ligações de controlo funcionam (pacotes pequenos), mas fluxos de blocos congelam silenciosamente. Validar sempre ponta-a-ponta com `ping -M do -s 8972`.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Metodologia de isolamento ponta-a-ponta: Teste Sintético Disco (`fio`) -> Teste Rede + MTU (`iperf3` + `ping -M do`) -> Tuning Protocolo (`nconnect` / SMB Multichannel) -> Concorrência de Tasks.',
+        ],
+        components: [
+          {
+            name: 'Storage I/O Layer (`fio` & `iostat`)',
+            role: 'Mede IOPS aleatórios e latência `await` reais separadamente da camada de backup.',
+            details: 'Meta saudável em escrita de repositório: `await < 10–15 ms` sob carga.',
+          },
+          {
+            name: 'Network & NAS Transport (`nconnect`, Jumbo Frames)',
+            role: 'Garante múltiplos fluxos TCP paralelos sem drops de pacotes nem retransmissões.',
+            details: 'Verificar retransmissões TCP com `ss -ti` e `netstat -s`.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Bateria de diagnóstico em Linux para isolar lentidão num repositório NFS ou disco local antes de ajustar tasks de backup.',
+      ],
+      codeExamples: [
+        {
+          title: 'Diagnóstico de Rede (MTU/Jumbo), NFS `nconnect` e Benchmark `fio` (Bash)',
+          language: 'bash',
+          explanation:
+            'Valida MTU 9000 sem fragmentação, verifica opções de montagem NFS multi-stream e mede throughput/latência real em disco.',
+          code: `# 1. Testar Jumbo Frames ponta-a-ponta sem fragmentação (8972 + 28 IP/ICMP = 9000 bytes)
+ping -c 4 -M do -s 8972 nas-backup.storage.local
+
+# 2. Montar repositório NFSv4.1 com 8 fluxos TCP paralelos (nconnect)
+mount -t nfs -o vers=4.1,nconnect=8,rsize=1048576,wsize=1048576,hard,noatime \\
+  nas-backup.storage.local:/vol_backups /mnt/nfs-repo
+
+# 3. Verificar se existem retransmissões TCP elevadas nas ligações ao storage
+ss -ti dst nas-backup.storage.local | grep -E "retrans|cwnd"
+
+# 4. Benchmark não-destrutivo de escrita sequencial vs. aleatória num ficheiro temporário
+fio --name=repo_test --directory=/mnt/hardened-repo --size=4G --rw=randrw --rwmixread=30 \\
+    --bs=256k --numjobs=4 --iodepth=16 --direct=1 --group_reporting`,
+        },
+      ],
+      advantages: [
+        'Substitui suposições por medições objetivas de disco, MTU e rede antes de investir em upgrades de hardware desnecessários.',
+      ],
+      limitations: [
+        'Executar benchmarks `fio` agressivos em horário de produção pode competir com jobs ativos ou I/O de utilizadores.',
+      ],
+      bestPractices: [
+        'Usar `XFS` com `reflink=1` em repositórios Linux em vez de `ext4` ou NFS simples para eliminar I/O aleatório pesado em Synthetic Fulls.',
+        'Ativar SMB Multichannel apenas com NICs simétricas e suporte RSS confirmado nas interfaces de rede e no array.',
+      ],
+      enterpriseUseCases: [
+        'Resolução de janelas de backup que ultrapassam as 08:00 da manhã após crescimento de volume ou migração de rede 10G/25G.',
+      ],
+      relatedTechnologies: [
+        { name: 'fio / iperf3 / ethtool', relationship: 'Ferramentas padrão de engenharia de performance Linux.' },
+      ],
+      summary: [
+        'Synthetic Fulls e Merge falham por falta de IOPS aleatórios ou falta de block-cloning (XFS Reflink/ReFS), não apenas por falta de MB/s sequenciais.',
+        'Validar Jumbo Frames (`ping -M do -s 8972`), `nconnect` em NFS e métricas `await`/`retrans` isola rapidamente a causa raiz.',
+      ],
+    },
   ],
 };

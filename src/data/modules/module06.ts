@@ -750,5 +750,111 @@ WHERE is_current = TRUE;`,
         'Data Contracts previnem que alterações a montante quebrem o Data Warehouse silenciosamente.',
       ],
     },
+    {
+      id: 'mod06-cap09',
+      number: '09',
+      title: 'Motores OLAP Colunares e Modelação Data Vault 2.0',
+      subtitle: 'Execução vetorizada em ClickHouse/DuckDB/Trino vs. Row-Oriented; Hubs, Links e Satellites no Data Vault 2.0 para auditoria e escalabilidade.',
+      definition: [
+        'Motores OLAP colunares modernos (ClickHouse, DuckDB, Trino, Apache Doris) armazenam e processam dados coluna a coluna com execução vetorizada SIMD em CPU, alcançando compressão extrema e varrimentos analíticos em sub-segundo sobre milhares de milhões de linhas.',
+        'Data Vault 2.0 é uma metodologia híbrida de modelação para a camada de integração empresarial (Enterprise Data Warehouse) concebida para absorver múltiplas fontes históricas, escalar cargas paralelas sem dependências bloqueantes e manter 100% de auditabilidade imutável através de três entidades fundamentais: Hubs, Links e Satellites.',
+      ],
+      theory: [
+        'Numa consulta analítica (`SELECT country, SUM(revenue) FROM sales GROUP BY country`), uma base de dados orientada a linhas lê do disco todas as 50 colunas de cada registo. Um motor colunar lê apenas os blocos comprimidos das colunas `country` e `revenue`, aplicando operações SIMD diretamente em arrays contíguos em cache L1/L2 (Vectorized Execution).',
+        'Por sua vez, o Data Vault 2.0 resolve a fragilidade de alterações de esquema no modelo dimensional: em vez de misturar chaves de negócio e atributos mutáveis numa única `dim_customer`, separa-os em **Hub** (apenas chave de negócio + hash key), **Link** (relações N:N entre Hubs) e **Satellite** (atributos descritivos versionados append-only ao longo do tempo), dos quais se projetam Star Schemas (Data Marts) para o BI.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod06-cap09-sub01',
+          title: 'ClickHouse MergeTree vs. DuckDB In-Process',
+          content: [
+            'ClickHouse (`ReplacingMergeTree` / `SummingMergeTree`) destaca-se em analytics de tempo real de alta concorrência (telemetria, logs, clickstream) com ordenação física por `ORDER BY` (Primary Sparse Index) e materializações incrementais automáticas.',
+            'DuckDB atua como o "SQLite do OLAP": corre embebido no processo Python/CLI ou servidor de BI sem cluster distribuído, lendo diretamente Parquet/Iceberg em S3 ou memória com velocidade impressionante para datasets de GB a poucos TB.',
+          ],
+        },
+        {
+          id: 'mod06-cap09-sub02',
+          title: 'Hash Keys e Paralelismo no Data Vault 2.0',
+          content: [
+            'Ao substituir chaves surrogates sequenciais (`SERIAL`) por Hash Keys determinísticas (`SHA256(business_key)`), todas as tabelas Hub, Link e Satellite podem ser carregadas em paralelo no mesmo instante sem esperar por lookups de chaves geradas previamente.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Fluxo Data Warehouse moderno: Origens heterogéneas -> Raw Data Vault (Hubs/Links/Satellites imutáveis) -> Information Marts (Star Schema) servidos em motores colunares.',
+        ],
+        components: [
+          {
+            name: 'Hub & Link (Data Vault)',
+            role: 'Regista exclusivamente chaves de negócio únicas e associações históricas imutáveis.',
+            details: 'Permite adicionar novas fontes sem quebrar modelos existentes.',
+          },
+          {
+            name: 'Satellite (Data Vault)',
+            role: 'Guarda histórico completo de alterações (`load_dts`, `hash_diff`) equivalente a SCD Tipo 2 nativo.',
+            details: 'Separado por velocidade de alteração ou fonte para reduzir reescritas.',
+          },
+          {
+            name: 'Colunar Vectorized Engine (ClickHouse / DuckDB)',
+            role: 'Comprime colunas homogéneas (LZ4/ZSTD + Dictionary/RLE) e executa agregações em lotes SIMD.',
+            details: 'Reduz I/O de disco em 10x–40x face a armazenamento por linha.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Definição de tabela analítica ClickHouse `MergeTree` com projeção pré-agregada e modelação de Hub/Satellite Data Vault.',
+      ],
+      codeExamples: [
+        {
+          title: 'Tabela Analítica Colunar de Alta Performance no ClickHouse',
+          language: 'sql',
+          explanation:
+            'Cria tabela particionada por mês e ordenada por `(tenant_id, event_type, event_ts)` para consultas de agregação em milissegundos.',
+          code: `CREATE TABLE analytics.events_olap (
+    tenant_id   LowCardinality(String),
+    event_type  LowCardinality(String),
+    event_ts    DateTime64(3, 'UTC'),
+    user_id     UInt64,
+    duration_ms UInt32,
+    revenue_eur Decimal(10, 2)
+)
+ENGINE = MergeTree()
+PARTITION BY toYYYYMM(event_ts)
+ORDER BY (tenant_id, event_type, event_ts);
+
+-- Query analítica vetorizada sobre dezenas de milhões de eventos
+SELECT
+    tenant_id,
+    toStartOfHour(event_ts) AS hour_bucket,
+    count()                 AS total_events,
+    quantile(0.95)(duration_ms) AS p95_latency_ms
+FROM analytics.events_olap
+WHERE event_ts >= now() - INTERVAL 24 HOUR
+GROUP BY tenant_id, hour_bucket
+ORDER BY hour_bucket DESC;`,
+        },
+      ],
+      advantages: [
+        'Motores colunares entregam respostas interativas em segundos sobre terabytes; Data Vault absorve mudanças frequentes de sistemas legados sem retrabalho histórico.',
+      ],
+      limitations: [
+        'Motores colunares não são adequados para transações OLTP pontuais (`UPDATE/DELETE` linha a linha frequentes); Data Vault adiciona joins extras exigindo Information Marts em Star Schema para ferramentas de BI.',
+      ],
+      bestPractices: [
+        'No ClickHouse, ordenar a chave `ORDER BY` da coluna de menor cardinalidade para a maior cardinalidade (`tenant_id, event_type, timestamp`) usando `LowCardinality(String)`.',
+        'Nunca ligar ferramentas de Self-Service BI diretamente ao Raw Data Vault; expor sempre Star Schemas (Views ou Tabelas Gold) por cima.',
+      ],
+      enterpriseUseCases: [
+        'Banca regulada e seguradoras usando Data Vault 2.0 para rastreabilidade histórica de 10 anos, e plataformas SaaS usando ClickHouse para dashboards de clientes em tempo real.',
+      ],
+      relatedTechnologies: [
+        { name: 'ClickHouse / DuckDB / Apache Arrow', relationship: 'Ecossistema líder de armazenamento e processamento colunar em memória/disco.' },
+      ],
+      summary: [
+        'Armazenamento colunar + execução vetorizada otimiza drasticamente scans e agregações analíticas.',
+        'Data Vault 2.0 separa chaves (Hub), relações (Link) e atributos históricos (Satellite) para máxima auditabilidade e paralelismo.',
+      ],
+    },
   ],
 };

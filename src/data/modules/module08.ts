@@ -867,5 +867,191 @@ ExecStart=/usr/bin/flock -n /run/lock/db-maintenance.lock /usr/local/bin/db_vacu
         'Usar `flock` previne execuções concorrentes acidentais de tarefas lentas.',
       ],
     },
+    {
+      id: 'mod08-cap11',
+      number: '11',
+      title: 'Linux Storage Avançado (LVM, Multipath, iSCSI/NFS) e Hardening',
+      subtitle: 'Logical Volume Manager (PV/VG/LV), Device-Mapper Multipath para SAN, tuning NFS/iSCSI, SELinux, nftables e SSH Hardening.',
+      definition: [
+        'Em infraestrutura Linux empresarial, a gestão avançada de armazenamento combina abstração elástica de discos via LVM (Logical Volume Manager), redundância multi-caminho para storage arrays SAN via `multipathd` (Fibre Channel / iSCSI) e montagem otimizada de partilhas NFS, protegidos por controlo de acesso mandatório (SELinux/AppArmor) e filtragem de pacotes (`nftables`).',
+      ],
+      theory: [
+        'LVM estrutura armazenamento em três camadas: Physical Volumes (`PV`, discos/partições/LUNs), Volume Groups (`VG`, pool de capacidade) e Logical Volumes (`LV`, partições virtuais redimensionáveis a quente com `lvextend -r`). Isto permite expandir volumes de produção sem downtime nem reparações manuais de partições.',
+        'Quando um servidor Linux liga a uma SAN por dois switches Fibre Channel ou duas redes iSCSI, o kernel vê dois ou quatro dispositivos `/dev/sdX` apontando para a mesma LUN física. O `multipathd` agrega esses caminhos num único dispositivo lógico (`/dev/mapper/mpatha`), fornecendo failover transparente se um cabo/switch cair e balanceamento round-robin/service-time.',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod08-cap11-sub01',
+          title: 'SELinux (Enforcing) vs. Desativação Insegura',
+          content: [
+            'Em RHEL/Rocky/AlmaLinux, desativar o SELinux (`setenforce 0`) é um anti-padrão grave. Deve manter-se em modo `Enforcing`, diagnosticar bloqueios via `ausearch -m avc -ts recent` / `sealert`, e ajustar contextos (`semanage fcontext`, `restorecon`) ou booleanos (`setsebool -P`).',
+          ],
+        },
+        {
+          id: 'mod08-cap11-sub02',
+          title: 'Hardening SSH e Firewalling nftables',
+          content: [
+            'Hardening mínimo de SSH (`/etc/ssh/sshd_config`): `PermitRootLogin no`, `PasswordAuthentication no` (apenas chaves Ed25519 ou certificados SSH), `AllowUsers`/`AllowGroups` e `MaxAuthTries 3`.',
+            '`nftables` substituiu o legado `iptables` como framework unificado de firewall no kernel Linux moderno com atualizações atómicas de regras.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Pilha de storage Linux SAN/NAS: HBA/NIC -> Multipath (`dm-multipath`) -> LVM (`PV -> VG -> LV`) -> Filesystem (`XFS/ext4`) protegido por contextos SELinux.',
+        ],
+        components: [
+          {
+            name: 'Device-Mapper Multipath (`multipathd`)',
+            role: 'Unifica caminhos físicos redundantes FC/iSCSI e deteta falhas de path com `ALUA` ativo/otimizado.',
+            details: 'Inspecionável via `multipath -ll`.',
+          },
+          {
+            name: 'LVM2 Stack (`pv`, `vg`, `lv`)',
+            role: 'Virtualiza volumes para redimensionamento online e snapshots temporários CoW.',
+            details: 'Reservar sempre 10–15% de espaço livre no VG para snapshots.',
+          },
+          {
+            name: 'SELinux & nftables',
+            role: 'Isolamento Mandatory Access Control (MAC) por processo e filtragem stateless/stateful de rede.',
+            details: 'Impede escalada lateral caso um daemon de rede seja comprometido.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Expansão online segura de volume LVM sobre LUN multipath e verificação de bloqueios SELinux + SSH Hardening.',
+      ],
+      codeExamples: [
+        {
+          title: 'Administração SAN Multipath, Expansão LVM Online e Auditoria SELinux (Bash)',
+          language: 'bash',
+          explanation:
+            'Inspeciona caminhos SAN multipath, expande um volume lógico XFS a quente sem downtime e verifica negações SELinux recentes.',
+          code: `# 1. Verificar caminhos redundantes SAN/iSCSI e estado (active ready running)
+sudo multipath -ll
+
+# 2. Reescanear PV após expansão da LUN na SAN e estender LV + filesystem XFS online
+sudo pvresize /dev/mapper/mpath_data
+sudo lvextend -r -L +100G /dev/vg_app/lv_data
+
+# 3. Diagnosticar bloqueios SELinux sem desligar o modo Enforcing
+sudo ausearch -m AVC,USER_AVC -ts recent
+sudo semanage fcontext -a -t httpd_sys_content_t "/srv/web(/.*)?"
+sudo restorecon -Rv /srv/web`,
+        },
+      ],
+      advantages: [
+        'Alta disponibilidade de caminho físico (Multipath), elasticidade de volumes sem downtime (LVM) e contenção de intrusões no kernel (SELinux).',
+      ],
+      limitations: [
+        'Sistemas XFS não suportam redução (shrink) de volume, apenas expansão — exigir dimensionamento conservador inicial e crescimento gradual.',
+      ],
+      bestPractices: [
+        'Usar nomes persistentes (`WWID` ou `alias` em `/etc/multipath.conf` e `UUID` em `/etc/fstab` com `_netdev` para iSCSI/NFS) em vez de `/dev/sdb`.',
+        'Manter SELinux em `Enforcing` e `sshd` restrito a chaves públicas.',
+      ],
+      enterpriseUseCases: [
+        'Servidores físicos Linux ligados a arrays SAN NetApp/Pure/Dell para bases de dados Oracle/PostgreSQL e repositórios de backup.',
+      ],
+      relatedTechnologies: [
+        { name: 'open-iscsi / nfs-utils / firewalld', relationship: 'Serviços padrão de transporte de blocos/ficheiros e firewall sobre nftables.' },
+      ],
+      summary: [
+        '`multipathd` protege ligações SAN multi-caminho; LVM (`lvextend -r`) expande volumes a quente sem paragens.',
+        'SELinux em modo `Enforcing` e SSH apenas por chave são pilares do hardening Linux empresarial.',
+      ],
+    },
+    {
+      id: 'mod08-cap12',
+      number: '12',
+      title: 'Administração Windows Server, Active Directory e PowerShell',
+      subtitle: 'Arquitetura AD DS (Florestas, Domínios, OUs, FSMO), DNS integrado, Kerberos vs. NTLM, GPOs e automação PowerShell.',
+      definition: [
+        'Em ambientes empresariais híbridos, o Windows Server e o Active Directory Domain Services (AD DS) constituem a espinha dorsal de identidade, autenticação (Kerberos/LDAP), resolução de nomes (DNS integrado) e governança centralizada de configurações via Group Policy Objects (GPO).',
+      ],
+      theory: [
+        'O AD DS organiza objetos (utilizadores, grupos, computadores) numa base de dados distribuída multi-mestre (`ntds.dit`) replicada entre Domain Controllers (DCs), estruturada logicamente em Floresta (limite de segurança) -> Domínios -> Organizational Units (OUs, usadas para delegação e aplicação de GPOs).',
+        'Para operações sensíveis que não devem ter múltiplos mestres simultâneos, existem 5 papéis FSMO (Flexible Single Master Operations): Schema Master e Domain Naming Master (únicos na floresta) e PDC Emulator, RID Master e Infrastructure Master (únicos por domínio).',
+      ],
+      technicalDetails: [
+        {
+          id: 'mod08-cap12-sub01',
+          title: 'Kerberos vs. NTLM e Segurança de Identidade (Tiering)',
+          content: [
+            'Kerberos (baseado em tickets emitidos pelo KDC com tempo sincronizado via NTP no PDC Emulator, tolerância <= 5 min) é o protocolo preferido e mais seguro. NTLM (legado challenge-response) é vulnerável a ataques Pass-the-Hash e NTLM Relay, devendo ser auditado e restringido.',
+            'O modelo Enterprise Access Tiering (Tier 0 = Domain Controllers, PKI, Consola de Backup; Tier 1 = Servidores e BDs; Tier 2 = Estações de trabalho) proíbe que contas Domain Admin iniciem sessão em servidores Tier 1 ou portáteis Tier 2 para impedir roubo de credenciais em memória (LSASS).',
+          ],
+        },
+        {
+          id: 'mod08-cap12-sub02',
+          title: 'Group Policy Objects (GPO) e Replicação SYSVOL (DFSR)',
+          content: [
+            'As GPOs aplicam-se na ordem LSDOU (Local -> Site -> Domain -> OU) e sincronizam configurações (hardening, firewall, scripts, mapeamentos) armazenando templates no `SYSVOL` replicado via DFSR entre DCs.',
+          ],
+        },
+      ],
+      architecture: {
+        description: [
+          'Autenticação Kerberos no Active Directory e fluxo de replicação multi-mestre entre Domain Controllers com papéis FSMO.',
+        ],
+        components: [
+          {
+            name: 'Domain Controllers & KDC (Kerberos)',
+            role: 'Valida identidades, emite TGT/TGS tickets e replica `ntds.dit` + `SYSVOL` entre sites.',
+            details: 'Exige pelo menos 2 DCs por domínio e sincronização rigorosa NTP (PDC Emulator).',
+          },
+          {
+            name: 'AD-Integrated DNS',
+            role: 'Armazena registos SRV (`_ldap._tcp`, `_kerberos._tcp`) essenciais para descoberta de DCs e serviços.',
+            details: 'Falhas de DNS são a causa mais comum de erros de replicação AD e entrada no domínio.',
+          },
+        ],
+      },
+      usageExamples: [
+        'Diagnóstico diário de saúde de Domain Controllers, replicação AD, papéis FSMO e gestão de contas via PowerShell.',
+      ],
+      codeExamples: [
+        {
+          title: 'Diagnóstico de Saúde AD DS, FSMO, Replicação e Gestão PowerShell',
+          language: 'powershell',
+          explanation:
+            'Audita estado dos papéis FSMO, verifica saúde de replicação entre Domain Controllers e lista contas privilegiadas ou expiradas.',
+          code: `# 1. Verificar detentores dos 5 papéis FSMO e saúde de replicação AD
+netdom query fsmo
+repadmin /replsummary
+dcdiag /q
+
+# 2. Auditar membros de grupos altamente privilegiados (Tier 0) via módulo ActiveDirectory
+Import-Module ActiveDirectory
+Get-ADGroupMember -Identity "Domain Admins" -Recursive |
+  Select-Object Name, SamAccountName, ObjectClass | Format-Table -AutoSize
+
+# 3. Detetar contas de serviço ou utilizadores inativos há mais de 90 dias
+$limitDate = (Get-Date).AddDays(-90)
+Get-ADUser -Filter { Enabled -eq $true -and LastLogonDate -lt $limitDate } -Properties LastLogonDate |
+  Select-Object SamAccountName, LastLogonDate | Sort-Object LastLogonDate`,
+        },
+      ],
+      advantages: [
+        'Centralização madura de identidades, políticas de segurança (GPO) e automação consistente via PowerShell / WinRM.',
+      ],
+      limitations: [
+        'Comprometimento de uma conta Tier 0 sem segregação permite movimento lateral rápido em toda a rede Windows.',
+      ],
+      bestPractices: [
+        'Aplicar modelo administrativo por Tiers (nunca usar Domain Admin em servidores de aplicação nem máquinas de utilizador).',
+        'Utilizar gMSA (Group Managed Service Accounts) com rotação automática de passwords de 240 bytes para serviços Windows em vez de contas estáticas.',
+      ],
+      enterpriseUseCases: [
+        'Infraestruturas corporativas híbridas ligando Active Directory on-premises ao Microsoft Entra ID para Single Sign-On.',
+      ],
+      relatedTechnologies: [
+        { name: 'Windows Admin Center / Ansible WinRM', relationship: 'Gestão remota e automação declarativa de servidores Windows Server.' },
+      ],
+      summary: [
+        'AD DS combina base `ntds.dit`, DNS integrado, Kerberos e GPOs em hierarquia Floresta/Domínio/OU.',
+        '`repadmin`, `dcdiag` e PowerShell são essenciais para diagnosticar replicação, FSMO e auditar acessos privilegiados.',
+      ],
+    },
   ],
 };
