@@ -82,6 +82,26 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Arquitetura Hexagonal (Ports & Adapters)',
     caption: 'Domínio puro isolado no núcleo comunicando exclusivamente através de Ports com adaptadores de entrada e saída.',
   },
+  'backup-strategies-chain': {
+    title: 'Cadeias de Backup (Full, Incremental, Diferencial) e Regra 3-2-1-1-0',
+    caption: 'Comparação da dependência de restauro entre cadeias Full/Inc/Diff e arquitetura de resiliência 3-2-1-1-0 com cópia imutável.',
+  },
+  'veeam-vmware-vadp': {
+    title: 'Arquitetura Veeam + VMware VADP & Imutabilidade SOBR',
+    caption: 'Leitura via Changed Block Tracking (CBT) através de Transport Modes (Direct SAN/HotAdd/NBD) para Scale-Out Repository com Object Lock.',
+  },
+  'kasten-k8s-protection': {
+    title: 'Proteção Kubernetes Application-Centric com Kasten K10',
+    caption: 'Captura coordenada de manifestos YAML, hooks Kanister application-consistent e CSI VolumeSnapshots com exportação imutável S3.',
+  },
+  'netapp-snapmirror-activeiq': {
+    title: 'NetApp ONTAP Snapshots, SnapMirror/SnapVault e Active IQ',
+    caption: 'Snapshots WAFL instantâneos replicados por SnapMirror/SnapVault enquanto a telemetria AutoSupport alimenta alertas preditivos no Active IQ.',
+  },
+  'bcdr-tiers-rpo-rto': {
+    title: 'Linha Temporal RPO/RTO e Topologias de Disaster Recovery',
+    caption: 'Relação entre perda máxima aceitável (RPO), tempo de retoma (RTO) e arquiteturas Backup & Restore, Pilot Light, Warm Standby e Active-Active.',
+  },
 };
 
 function BoxNode({
@@ -699,6 +719,150 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={180} y1={144} x2={248} y2={126} />
           <Arrow x1={580} y1={72} x2={518} y2={88} label="Impl." />
           <Arrow x1={580} y1={144} x2={518} y2={126} label="Impl." />
+        </svg>
+      );
+
+    case 'backup-strategies-chain':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={465} h={102} label="CADEIA INCREMENTAL (RPO RÁPIDO · CADEIA DEPENDENTE)" />
+          <BoxNode x={30} y={44} w={88} h={52} title="Full (.vbk)" sub="Base 100%" variant="primary" />
+          <BoxNode x={144} y={44} w={82} h={52} title="Inc D1" sub="Delta D0->D1" variant="accent" />
+          <BoxNode x={252} y={44} w={82} h={52} title="Inc D2" sub="Delta D1->D2" variant="accent" />
+          <BoxNode x={360} y={44} w={106} h={52} title="Synthetic Full" sub="Merge s/ Prod." variant="neutral" />
+          <Arrow x1={118} y1={70} x2={142} y2={70} />
+          <Arrow x1={226} y1={70} x2={250} y2={70} />
+          <Arrow x1={334} y1={70} x2={358} y2={70} dashed />
+
+          <GroupBox x={16} y={126} w={465} h={94} label="CADEIA DIFERENCIAL (RESTAURO EM 2 FICHEIROS)" />
+          <BoxNode x={30} y={154} w={88} h={50} title="Full Base" sub="Domingo" variant="primary" />
+          <BoxNode x={164} y={154} w={122} h={50} title="Diff D1..D3" sub="Acumulado pós-Full" variant="neutral" />
+          <BoxNode x={324} y={154} w={142} h={50} title="Restauro Rápido" sub="Full + Último Diff" variant="accent" />
+          <Arrow x1={118} y1={179} x2={162} y2={179} />
+          <Arrow x1={286} y1={179} x2={322} y2={179} />
+
+          <GroupBox x={498} y={14} w={246} h={206} label="REGRA 3-2-1-1-0" />
+          <BoxNode x={516} y={44} w={210} h={42} title="3 Cópias · 2 Media" sub="Produção + Repo Local" variant="neutral" />
+          <BoxNode x={516} y={96} w={210} h={52} title="1 Off-Site + 1 Imutável" sub="Air-Gap / S3 Object Lock" variant="primary" />
+          <BoxNode x={516} y={158} w={210} h={46} title="0 Erros Verificados" sub="SureBackup + Checksums" variant="accent" />
+        </svg>
+      );
+
+    case 'veeam-vmware-vadp':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={215} h={192} label="VMWARE VSPHERE + VADP" />
+          <BoxNode x={32} y={44} w={182} h={48} title="vCenter & ESXi Host" sub="VM Snapshot + CBT (*-ctk.vmdk)" variant="primary" />
+          <BoxNode x={32} y={108} w={182} h={38} title="VSS / Pre-Freeze Hook" sub="Consistência App (SQL/AD)" variant="accent" />
+          <BoxNode x={32} y={156} w={182} h={38} title="Datastore VMFS / vSAN" sub="Leitura blocos alterados" variant="neutral" />
+
+          <GroupBox x={262} y={16} w={205} h={192} label="VEEAM DATA MOVER" />
+          <BoxNode x={278} y={46} w={172} h={54} title="Backup Proxy" sub="Direct SAN / HotAdd / NBD" variant="accent" />
+          <BoxNode x={278} y={114} w={172} h={38} title="Deduplicação & LZ4" sub="Compressão em trânsito" variant="neutral" />
+          <BoxNode x={278} y={160} w={172} h={36} title="Backup Server" sub="Orquestração & Catálogo" variant="muted" />
+
+          <GroupBox x={498} y={16} w={246} h={192} label="SCALE-OUT REPOSITORY (SOBR)" />
+          <BoxNode x={516} y={46} w={210} h={64} title="Performance Tier" sub="Linux Hardened Repo (XFS)" variant="primary" />
+          <BoxNode x={516} y={128} w={210} h={64} title="Capacity Tier (Off-Site)" sub="S3 Object Lock (WORM)" variant="accent" />
+
+          <Arrow x1={214} y1={175} x2={276} y2={76} label="VADP" />
+          <Arrow x1={450} y1={73} x2={514} y2={78} label="Blocos" />
+          <Arrow x1={621} y1={110} x2={621} y2={126} label="Copy / Move" />
+        </svg>
+      );
+
+    case 'kasten-k8s-protection':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={270} h={188} label="CLUSTER KUBERNETES (NAMESPACE)" />
+          <BoxNode x={32} y={44} w={238} h={46} title="StatefulSet + ConfigMaps/Secrets" sub="Manifestos API + RBAC" variant="neutral" />
+          <BoxNode x={32} y={102} w={114} h={44} title="App Pod" sub="Kanister Hook" variant="accent" />
+          <BoxNode x={156} y={102} w={114} h={44} title="PVC / Storage" sub="CSI Driver" variant="primary" />
+          <BoxNode x={32} y={156} w={238} h={34} title="VolumeSnapshotClass (CSI Snapshot)" variant="muted" />
+
+          <GroupBox x={316} y={16} w={184} h={188} label="KASTEN K10 ENGINE" />
+          <BoxNode x={332} y={48} w={152} h={52} title="K10 Policy & Catalog" sub="Agendamento por Labels" variant="primary" />
+          <BoxNode x={332} y={118} w={152} h={66} title="Kanister Blueprint" sub="Freeze -> Dump -> Unfreeze" variant="accent" />
+
+          <GroupBox x={530} y={16} w={214} h={188} label="LOCATION PROFILES & DR" />
+          <BoxNode x={548} y={48} w={178} h={62} title="Object Storage (S3)" sub="Deduplicado + Object Lock" variant="primary" />
+          <BoxNode x={548} y={128} w={178} h={58} title="Cluster K8s Destino" sub="Import + Transformações" variant="neutral" />
+
+          <Arrow x1={270} y1={67} x2={330} y2={67} label="API" />
+          <Arrow x1={270} y1={173} x2={330} y2={150} label="Snap" />
+          <Arrow x1={484} y1={74} x2={546} y2={79} label="Export" />
+          <Arrow x1={637} y1={110} x2={637} y2={126} label="Restore" dashed />
+        </svg>
+      );
+
+    case 'netapp-snapmirror-activeiq':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={225} h={188} label="SITE PRIMÁRIO (ONTAP WAFL)" />
+          <BoxNode x={32} y={44} w={192} h={50} title="FlexVol / LUNs Primários" sub="Redirect-on-Write + ARP" variant="primary" />
+          <BoxNode x={32} y={108} w={192} h={38} title="Snapshot Copies" sub="Ponteiros read-only (0 custo)" variant="accent" />
+          <BoxNode x={32} y={156} w={192} h={36} title="AutoSupport Telemetry" sub="Logs, IOPS e Saúde" variant="muted" />
+
+          <GroupBox x={274} y={16} w={225} h={188} label="SITE SECUNDÁRIO / COFRE" />
+          <BoxNode x={290} y={44} w={192} h={56} title="SnapMirror (DR)" sub="RPO síncrono ou assíncrono" variant="primary" />
+          <BoxNode x={290} y={114} w={192} h={56} title="SnapVault / Lock" sub="Retenção longa + Tamperproof" variant="accent" />
+
+          <GroupBox x={532} y={16} w={212} h={188} label="OBSERVABILIDADE ACTIVE IQ" />
+          <BoxNode x={548} y={46} w={180} h={62} title="Active IQ Unified Mgr" sub="Alertas ONTAP + Capacidade" variant="accent" />
+          <BoxNode x={548} y={124} w={180} h={62} title="Active IQ Digital Advisor" sub="Risk Advisor & Firmware" variant="neutral" />
+
+          <Arrow x1={224} y1={69} x2={288} y2={69} label="Blocos Delta" />
+          <Arrow x1={224} y1={127} x2={288} y2={142} label="Archive" dashed />
+          <Arrow x1={224} y1={174} x2={546} y2={155} label="ASUP" dashed />
+          <Arrow x1={482} y1={72} x2={546} y2={77} label="OCUM API" />
+        </svg>
+      );
+
+    case 'bcdr-tiers-rpo-rto':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={728} h={92} label="LINHA TEMPORAL DE INCIDENTE (RPO vs. RTO vs. WRT)" />
+          <BoxNode x={30} y={42} w={145} h={48} title="Último Backup / Sync" sub="Ponto de Consistência" variant="neutral" />
+          <BoxNode x={218} y={42} w={120} h={48} title="DESASTRE (t₀)" sub="Interrupção Total" variant="primary" />
+          <BoxNode x={382} y={42} w={165} h={48} title="Recuperação Técnica" sub="Infra + Restauro Dados" variant="accent" />
+          <BoxNode x={590} y={42} w={138} h={48} title="Validação + Retoma" sub="WRT -> Produção OK" variant="primary" />
+          <Arrow x1={175} y1={66} x2={216} y2={66} label="RPO" />
+          <Arrow x1={338} y1={66} x2={380} y2={66} label="RTO" />
+          <Arrow x1={547} y1={66} x2={588} y2={66} label="WRT" />
+
+          <GroupBox x={16} y={118} w={728} h={94} label="TOPOLOGIAS DE DISASTER RECOVERY (CUSTO CRESCENTE -> RTO/RPO DECRESCENTES)" />
+          <BoxNode x={32} y={144} w={160} h={52} title="Backup & Restore" sub="RTO Horas · Custo Baixo" variant="muted" />
+          <BoxNode x={210} y={144} w={160} h={52} title="Pilot Light" sub="BD ativa · Compute off" variant="neutral" />
+          <BoxNode x={388} y={144} w={160} h={52} title="Warm Standby" sub="Réplica reduzida ligada" variant="accent" />
+          <BoxNode x={566} y={144} w={162} h={52} title="Active-Active" sub="RPO/RTO ~0 · Multi-Site" variant="primary" />
+          <Arrow x1={192} y1={170} x2={208} y2={170} />
+          <Arrow x1={370} y1={170} x2={386} y2={170} />
+          <Arrow x1={548} y1={170} x2={564} y2={170} />
         </svg>
       );
   }

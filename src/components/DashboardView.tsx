@@ -35,9 +35,9 @@ export function DashboardView({ onSelectModule }: DashboardViewProps) {
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
           Plataforma de consulta e estudo aprofundado concebida para preparação de provas de
           conhecimentos técnicos em Arquiteturas de Dados, Engenharia de Dados, Sistemas
-          Distribuídos, Infraestrutura e Desenvolvimento de Software. Todo o conteúdo está
-          organizado por módulos, capítulos, diagramas de arquitetura, tabelas comparativas e
-          exemplos técnicos comentados.
+          Distribuídos, Infraestrutura, Proteção de Dados, Continuidade de Negócio e
+          Desenvolvimento de Software. Todo o conteúdo está organizado por módulos, capítulos,
+          diagramas de arquitetura, tabelas comparativas e exemplos técnicos comentados.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 tabular-nums dark:text-slate-400">

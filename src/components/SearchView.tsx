@@ -1,4 +1,5 @@
 import { ArrowRight, Search } from 'lucide-react';
+import { MODULES } from '../data';
 import { SearchResult } from '../types/knowledge';
 import { searchKnowledge } from '../utils/search';
 
@@ -30,7 +31,7 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
             Resultados para “{query}”
           </h1>
           <p className="mt-1 text-sm text-slate-500 tabular-nums dark:text-slate-400">
-            {results.length} {results.length === 1 ? 'correspondência encontrada' : 'correspondências encontradas'} nos 12 módulos
+            {results.length} {results.length === 1 ? 'correspondência encontrada' : 'correspondências encontradas'} nos {MODULES.length} módulos
           </p>
         </div>
 

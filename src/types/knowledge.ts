@@ -3,12 +3,14 @@ export type ModuleDomain =
   | 'dados-analytics'
   | 'streaming-processamento'
   | 'infraestrutura-cloud'
-  | 'engenharia-software';
+  | 'engenharia-software'
+  | 'protecao-continuidade';
 
 export type CodeLanguage =
   | 'sql'
   | 'yaml'
   | 'bash'
+  | 'powershell'
   | 'python'
   | 'java'
   | 'json'
@@ -73,7 +75,12 @@ export type DiagramId =
   | 'kubernetes-cluster'
   | 'kubernetes-service-ingress'
   | 'cicd-gitops-pipeline'
-  | 'software-hexagonal-rest';
+  | 'software-hexagonal-rest'
+  | 'backup-strategies-chain'
+  | 'veeam-vmware-vadp'
+  | 'kasten-k8s-protection'
+  | 'netapp-snapmirror-activeiq'
+  | 'bcdr-tiers-rpo-rto';
 
 export interface ChapterContent {
   id: string;

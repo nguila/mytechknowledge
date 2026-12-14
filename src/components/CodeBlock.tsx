@@ -13,6 +13,7 @@ const LANGUAGE_LABELS: Record<CodeLanguage, string> = {
   sql: 'SQL',
   yaml: 'YAML',
   bash: 'Bash',
+  powershell: 'PowerShell',
   python: 'Python',
   java: 'Java',
   json: 'JSON',
@@ -53,6 +54,11 @@ const KEYWORDS_BY_LANG: Partial<Record<CodeLanguage, Set<string>>> = {
     'if', 'then', 'fi', 'else', 'for', 'do', 'done', 'set', 'readonly', 'trap', 'exit',
     'sudo', 'export', 'local', 'return', 'echo', 'printf', 'awk', 'grep', 'cat', 'tee',
   ]),
+  powershell: new Set([
+    'param', 'function', 'if', 'elseif', 'else', 'foreach', 'for', 'while', 'try', 'catch',
+    'finally', 'return', 'throw', 'Write-Output', 'Write-Error', 'Write-Warning', 'Where-Object',
+    'ForEach-Object', 'Select-Object', 'Sort-Object', 'Format-Table', 'Select-String',
+  ]),
   dockerfile: new Set([
     'FROM', 'AS', 'WORKDIR', 'RUN', 'COPY', 'ADD', 'ENV', 'ARG', 'USER', 'EXPOSE', 'CMD',
     'ENTRYPOINT', 'HEALTHCHECK', 'LABEL',
@@ -71,6 +77,7 @@ function tokenizeLine(line: string, language: CodeLanguage): ReactNode[] {
       : language === 'java'
       ? '//'
       : language === 'bash' ||
+        language === 'powershell' ||
         language === 'python' ||
         language === 'yaml' ||
         language === 'properties' ||

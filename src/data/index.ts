@@ -11,6 +11,9 @@ import { module09 } from './modules/module09';
 import { module10 } from './modules/module10';
 import { module11 } from './modules/module11';
 import { module12 } from './modules/module12';
+import { module13 } from './modules/module13';
+import { module14 } from './modules/module14';
+import { module15 } from './modules/module15';
 
 export const MODULES: ModuleData[] = [
   module01,
@@ -25,6 +28,9 @@ export const MODULES: ModuleData[] = [
   module10,
   module11,
   module12,
+  module13,
+  module14,
+  module15,
 ];
 
 export const MODULE_MAP: Record<string, ModuleData> = Object.fromEntries(
@@ -37,4 +43,5 @@ export const DOMAIN_FILTERS = [
   { id: 'streaming-processamento', label: 'Streaming & Processamento' },
   { id: 'infraestrutura-cloud', label: 'Infraestrutura & Cloud' },
   { id: 'engenharia-software', label: 'Engenharia de Software' },
+  { id: 'protecao-continuidade', label: 'Proteção & Continuidade' },
 ] as const;

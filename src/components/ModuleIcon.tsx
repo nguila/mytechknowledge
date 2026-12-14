@@ -5,10 +5,13 @@ import {
   Code2,
   Database,
   GitBranch,
+  HardDrive,
   Layers,
+  LifeBuoy,
   Network,
   Radio,
   Server,
+  ShieldCheck,
   Terminal,
   Workflow,
   Zap,
@@ -45,6 +48,12 @@ export function ModuleIcon({ name, className = 'w-5 h-5' }: ModuleIconProps) {
       return <Workflow className={className} aria-hidden="true" />;
     case 'Code2':
       return <Code2 className={className} aria-hidden="true" />;
+    case 'HardDrive':
+      return <HardDrive className={className} aria-hidden="true" />;
+    case 'ShieldCheck':
+      return <ShieldCheck className={className} aria-hidden="true" />;
+    case 'LifeBuoy':
+      return <LifeBuoy className={className} aria-hidden="true" />;
     default:
       return <BookOpen className={className} aria-hidden="true" />;
   }
