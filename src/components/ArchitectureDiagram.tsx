@@ -1,0 +1,724 @@
+import { DiagramId } from '../types/knowledge';
+
+interface ArchitectureDiagramProps {
+  diagramId: DiagramId;
+}
+
+interface DiagramMeta {
+  title: string;
+  caption: string;
+}
+
+const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
+  'event-driven-arch': {
+    title: 'Arquitetura Orientada a Eventos com Transactional Outbox',
+    caption: 'Atomicidade via Outbox local, propagação assíncrona no Broker e projeções independentes nos consumidores.',
+  },
+  'lambda-vs-kappa': {
+    title: 'Comparação Estrutural: Arquitetura Lambda vs. Arquitetura Kappa',
+    caption: 'Lambda mantém duas camadas paralelas (Batch + Speed); Kappa unifica tudo sobre um log imutável reprocessável.',
+  },
+  'cap-pacelc': {
+    title: 'Teorema CAP e Modelo PACELC em Sistemas Distribuídos',
+    caption: 'Durante partições de rede (P), sistemas escolhem Consistência (CP) ou Disponibilidade (AP); em operação normal (E), Latência (L) vs Consistência (C).',
+  },
+  'etl-vs-elt': {
+    title: 'Fluxos Comparativos: Pipeline ETL vs. Pipeline ELT',
+    caption: 'ETL transforma em motor intermédio antes da carga; ELT carrega dados brutos e transforma diretamente no motor analítico.',
+  },
+  'cdc-debezium-pipeline': {
+    title: 'Pipeline Log-Based CDC com Debezium e Kafka Connect',
+    caption: 'Leitura contínua do WAL/Binlog sem sobrecarga de polling SQL, emitindo eventos estruturados para o Lakehouse.',
+  },
+  'kafka-architecture': {
+    title: 'Arquitetura Interna Apache Kafka (Modo KRaft)',
+    caption: 'Quorum de Controllers KRaft, Brokers com Partições Leader/Follower (ISR) e escrita sequencial com Page Cache.',
+  },
+  'kafka-consumer-groups': {
+    title: 'Paralelismo e Isolamento com Consumer Groups',
+    caption: 'Cada partição é atribuída a no máximo um consumidor por grupo; grupos distintos consomem o mesmo tópico independentemente.',
+  },
+  'spark-execution-dag': {
+    title: 'Execução Distribuída e DAG no Apache Spark',
+    caption: 'Driver compila DataFrames via Catalyst em Jobs/Stages (fronteiras de Shuffle) e distribui Tasks pelos Executors.',
+  },
+  'spark-structured-streaming': {
+    title: 'Motor Incremental Spark Structured Streaming',
+    caption: 'Leitura por gamas de offsets em micro-batches, State Store distribuído com Watermarks e Checkpoint durável.',
+  },
+  'mysql-innodb-acid': {
+    title: 'Arquitetura Transacional InnoDB (Buffer Pool, Undo & Redo Log)',
+    caption: 'Alterações ocorrem em memória (Buffer Pool), Undo Log assegura Rollback/MVCC e Redo Log (WAL) garante Durabilidade ACID.',
+  },
+  'dimensional-star-snowflake': {
+    title: 'Modelação Dimensional: Star Schema vs. Snowflake Schema',
+    caption: 'Star Schema liga Fact Table diretamente a Dimensões planas (1 salto); Snowflake normaliza hierarquias em sub-tabelas.',
+  },
+  'bi-observability-grafana': {
+    title: 'Stack Unificada de Observabilidade e Monitorização Grafana',
+    caption: 'OpenTelemetry encaminha Métricas, Logs e Traces correlacionados por Trace ID para consulta unificada no Grafana.',
+  },
+  'linux-systemd-processes': {
+    title: 'Gestão de Processos, cgroups e Logs no systemd',
+    caption: 'PID 1 isola serviços em cgroups dedicados e captura stdout/stderr diretamente para o journald.',
+  },
+  'docker-layers-network': {
+    title: 'Camadas OverlayFS e Segmentação de Redes Docker',
+    caption: 'Camadas imutáveis Read-Only partilhadas entre contentores com camada Writeable Copy-on-Write e redes isoladas.',
+  },
+  'kubernetes-cluster': {
+    title: 'Arquitetura do Cluster Kubernetes (Control Plane e Worker Nodes)',
+    caption: 'API Server centraliza acesso ao etcd; Scheduler e Controllers reconciliam estado nos Worker Nodes via kubelet.',
+  },
+  'kubernetes-service-ingress': {
+    title: 'Exposição de Tráfego: Ingress -> Service -> EndpointSlices -> Pods',
+    caption: 'Roteamento L7 externo no Ingress encaminhado por Service ClusterIP apenas para Pods saudáveis (Readiness Probe).',
+  },
+  'cicd-gitops-pipeline': {
+    title: 'Pipeline CI/CD com Promoção GitOps Pull-Based',
+    caption: 'CI constrói artefacto único imutável, valida qualidade/CVEs e atualiza manifesto Git reconciliado pelo ArgoCD no cluster.',
+  },
+  'software-hexagonal-rest': {
+    title: 'Arquitetura Hexagonal (Ports & Adapters)',
+    caption: 'Domínio puro isolado no núcleo comunicando exclusivamente através de Ports com adaptadores de entrada e saída.',
+  },
+};
+
+function BoxNode({
+  x,
+  y,
+  w,
+  h,
+  title,
+  sub,
+  variant = 'neutral',
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title: string;
+  sub?: string;
+  variant?: 'neutral' | 'primary' | 'accent' | 'muted';
+}) {
+  const styles = {
+    neutral:
+      'fill-white stroke-slate-300 dark:fill-slate-900 dark:stroke-slate-700',
+    primary:
+      'fill-slate-900 stroke-slate-900 dark:fill-blue-950 dark:stroke-blue-700',
+    accent:
+      'fill-blue-50 stroke-blue-300 dark:fill-blue-950/60 dark:stroke-blue-700',
+    muted:
+      'fill-slate-100 stroke-slate-300 dark:fill-slate-800/80 dark:stroke-slate-700',
+  }[variant];
+
+  const titleColor =
+    variant === 'primary'
+      ? 'fill-white dark:fill-slate-100'
+      : variant === 'accent'
+      ? 'fill-blue-950 dark:fill-blue-100'
+      : 'fill-slate-900 dark:fill-slate-100';
+
+  const subColor =
+    variant === 'primary'
+      ? 'fill-slate-300 dark:fill-blue-200'
+      : 'fill-slate-500 dark:fill-slate-400';
+
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={8} strokeWidth={1.5} className={styles} />
+      <text
+        x={x + w / 2}
+        y={sub ? y + h / 2 - 5 : y + h / 2 + 4}
+        textAnchor="middle"
+        className={`font-display text-[12px] font-semibold ${titleColor}`}
+      >
+        {title}
+      </text>
+      {sub && (
+        <text
+          x={x + w / 2}
+          y={y + h / 2 + 12}
+          textAnchor="middle"
+          className={`font-sans text-[10px] ${subColor}`}
+        >
+          {sub}
+        </text>
+      )}
+    </g>
+  );
+}
+
+function GroupBox({
+  x,
+  y,
+  w,
+  h,
+  label,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+}) {
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={10}
+        strokeWidth={1.25}
+        strokeDasharray="5 4"
+        className="fill-slate-50/70 stroke-slate-300 dark:fill-slate-900/40 dark:stroke-slate-700"
+      />
+      <text
+        x={x + 12}
+        y={y + 18}
+        className="font-mono text-[10px] font-semibold tracking-wide fill-slate-500 dark:fill-slate-400"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+function Arrow({
+  x1,
+  y1,
+  x2,
+  y2,
+  label,
+  dashed = false,
+}: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  label?: string;
+  dashed?: boolean;
+}) {
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  return (
+    <g>
+      <line
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        strokeWidth={1.5}
+        strokeDasharray={dashed ? '4 3' : undefined}
+        markerEnd="url(#tk-arrow)"
+        className="stroke-slate-400 dark:stroke-slate-500"
+      />
+      {label && (
+        <text
+          x={mx}
+          y={my - 6}
+          textAnchor="middle"
+          className="font-mono text-[9.5px] fill-slate-500 dark:fill-slate-400"
+        >
+          {label}
+        </text>
+      )}
+    </g>
+  );
+}
+
+function renderDiagramSvg(id: DiagramId) {
+  switch (id) {
+    case 'event-driven-arch':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={18} w={215} h={192} label="PRODUTOR (ACID)" />
+          <BoxNode x={32} y={42} w={182} h={46} title="Serviço de Encomendas" sub="Transação Local" variant="primary" />
+          <BoxNode x={32} y={118} w={182} h={74} title="PostgreSQL Local" sub="Tabelas Domínio + Outbox" variant="neutral" />
+          <Arrow x1={123} y1={88} x2={123} y2={116} label="1 TX ACID" />
+
+          <BoxNode x={268} y={130} w={118} h={50} title="CDC / Relay" sub="Debezium" variant="accent" />
+          <Arrow x1={214} y1={155} x2={266} y2={155} label="WAL" />
+
+          <BoxNode x={422} y={56} w={128} h={124} title="Event Broker" sub="Kafka Topics + SR" variant="primary" />
+          <Arrow x1={386} y1={155} x2={420} y2={135} label="Publica" />
+
+          <GroupBox x={580} y={18} w={164} h={192} label="CONSUMIDORES" />
+          <BoxNode x={594} y={42} w={136} h={44} title="Faturação" sub="Projeção Local" variant="neutral" />
+          <BoxNode x={594} y={96} w={136} h={44} title="Inventário" sub="Idempotente" variant="neutral" />
+          <BoxNode x={594} y={150} w={136} h={44} title="Data Lakehouse" sub="Sink Parquet" variant="accent" />
+
+          <Arrow x1={550} y1={85} x2={592} y2={64} />
+          <Arrow x1={550} y1={118} x2={592} y2={118} />
+          <Arrow x1={550} y1={150} x2={592} y2={172} />
+        </svg>
+      );
+
+    case 'lambda-vs-kappa':
+      return (
+        <svg viewBox="0 0 760 250" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={12} w={728} h={118} label="ARQUITETURA LAMBDA (2 VIAS PARALELAS)" />
+          <BoxNode x={30} y={48} w={110} h={52} title="Eventos" sub="Fonte Bruta" variant="neutral" />
+          <BoxNode x={185} y={32} w={175} h={38} title="Batch Layer (Spark)" sub="Dataset Histórico" variant="muted" />
+          <BoxNode x={185} y={80} w={175} h={38} title="Speed Layer (Flink)" sub="Delta Recente" variant="accent" />
+          <BoxNode x={410} y={32} w={130} h={38} title="Batch Views" variant="neutral" />
+          <BoxNode x={410} y={80} w={130} h={38} title="Real-Time Views" variant="neutral" />
+          <BoxNode x={592} y={48} w={134} h={52} title="Serving Merge" sub="Combina Views" variant="primary" />
+          <Arrow x1={140} y1={66} x2={183} y2={51} />
+          <Arrow x1={140} y1={84} x2={183} y2={99} />
+          <Arrow x1={360} y1={51} x2={408} y2={51} />
+          <Arrow x1={360} y1={99} x2={408} y2={99} />
+          <Arrow x1={540} y1={51} x2={590} y2={66} />
+          <Arrow x1={540} y1={99} x2={590} y2={84} />
+
+          <GroupBox x={16} y={142} w={728} h={94} label="ARQUITETURA KAPPA (VIA ÚNICA UNIFICADA)" />
+          <BoxNode x={30} y={168} w={145} h={52} title="Log Imutável" sub="Kafka + Tiered Storage" variant="primary" />
+          <BoxNode x={235} y={168} w={180} h={52} title="Stream Engine Único" sub="Replay + Real-Time" variant="accent" />
+          <BoxNode x={475} y={168} w={140} h={52} title="Serving View" sub="Única Fonte" variant="neutral" />
+          <BoxNode x={645} y={168} w={82} h={52} title="Queries" variant="muted" />
+          <Arrow x1={175} y1={194} x2={233} y2={194} label="Offset 0..N" />
+          <Arrow x1={415} y1={194} x2={473} y2={194} />
+          <Arrow x1={615} y1={194} x2={643} y2={194} />
+        </svg>
+      );
+
+    case 'cap-pacelc':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={84} w={155} h={54} title="Sistema Distribuído" sub="Estado de Rede" variant="primary" />
+          <BoxNode x={225} y={24} w={175} h={52} title="Partição de Rede (P)" sub="Nós isolados entre si" variant="accent" />
+          <BoxNode x={225} y={142} w={175} h={52} title="Sem Partição (Else)" sub="Operação normal" variant="neutral" />
+          <Arrow x1={175} y1={100} x2={223} y2={50} label="Se P" />
+          <Arrow x1={175} y1={122} x2={223} y2={168} label="Senão" />
+
+          <BoxNode x={455} y={14} w={132} h={42} title="CP: Consistência" sub="etcd, Spanner" variant="neutral" />
+          <BoxNode x={455} y={64} w={132} h={42} title="AP: Disponibilidade" sub="Cassandra, Dynamo" variant="neutral" />
+          <BoxNode x={455} y={126} w={132} h={42} title="EC: Consistência" sub="Quórum Síncrono" variant="neutral" />
+          <BoxNode x={455} y={174} w={132} h={42} title="EL: Baixa Latência" sub="Leitura Local" variant="neutral" />
+
+          <Arrow x1={400} y1={42} x2={453} y2={35} />
+          <Arrow x1={400} y1={58} x2={453} y2={85} />
+          <Arrow x1={400} y1={158} x2={453} y2={147} />
+          <Arrow x1={400} y1={178} x2={453} y2={195} />
+
+          <BoxNode x={612} y={38} w={130} h={48} title="Foco Integridade" sub="Rejeita minoria" variant="muted" />
+          <BoxNode x={612} y={136} w={130} h={48} title="Foco Resposta" sub="CRDTs / LWW" variant="muted" />
+          <Arrow x1={587} y1={55} x2={610} y2={62} dashed />
+          <Arrow x1={587} y1={158} x2={610} y2={160} dashed />
+        </svg>
+      );
+
+    case 'etl-vs-elt':
+      return (
+        <svg viewBox="0 0 760 210" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={12} w={728} h={88} label="ETL TRADICIONAL (TRANSFORM ANTES DE CARREGAR)" />
+          <BoxNode x={32} y={38} w={120} h={48} title="Extract" sub="OLTP / APIs" variant="neutral" />
+          <BoxNode x={210} y={38} w={170} h={48} title="Transform (Staging)" sub="Servidor Intermédio" variant="accent" />
+          <BoxNode x={440} y={38} w={130} h={48} title="Load" sub="Dados Curados" variant="neutral" />
+          <BoxNode x={610} y={38} w={118} h={48} title="DW / BI" sub="Schema-on-Write" variant="primary" />
+          <Arrow x1={152} y1={62} x2={208} y2={62} />
+          <Arrow x1={380} y1={62} x2={438} y2={62} />
+          <Arrow x1={570} y1={62} x2={608} y2={62} />
+
+          <GroupBox x={16} y={110} w={728} h={88} label="ELT MODERNO (CARREGA RAW E TRANSFORMA NO MOTOR ANALÍTICO)" />
+          <BoxNode x={32} y={136} w={120} h={48} title="Extract" sub="CDC / Connectors" variant="neutral" />
+          <BoxNode x={210} y={136} w={155} h={48} title="Load Raw (Bronze)" sub="Dados Imutáveis" variant="neutral" />
+          <BoxNode x={425} y={136} w={175} h={48} title="Transform no DW" sub="dbt / Spark (Silver->Gold)" variant="accent" />
+          <BoxNode x={630} y={136} w={98} h={48} title="BI / ML" variant="primary" />
+          <Arrow x1={152} y1={160} x2={208} y2={160} />
+          <Arrow x1={365} y1={160} x2={423} y2={160} />
+          <Arrow x1={600} y1={160} x2={628} y2={160} />
+        </svg>
+      );
+
+    case 'cdc-debezium-pipeline':
+      return (
+        <svg viewBox="0 0 760 200" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={32} w={140} h={52} title="App OLTP" sub="INSERT / UPDATE / DELETE" variant="neutral" />
+          <BoxNode x={20} y={116} w={140} h={56} title="WAL / Binlog" sub="Log Transacional" variant="primary" />
+          <Arrow x1={90} y1={84} x2={90} y2={114} label="Sequential Write" />
+
+          <BoxNode x={215} y={116} w={155} h={56} title="Debezium Connector" sub="Kafka Connect Worker" variant="accent" />
+          <Arrow x1={160} y1={144} x2={213} y2={144} label="Stream LSN" />
+
+          <BoxNode x={420} y={116} w={140} h={56} title="Tópicos Kafka" sub="Avro + Schema Registry" variant="primary" />
+          <Arrow x1={370} y1={144} x2={418} y2={144} />
+
+          <BoxNode x={605} y={40} w={135} h={48} title="Lakehouse Merge" sub="Iceberg / Delta" variant="neutral" />
+          <BoxNode x={605} y={120} w={135} h={48} title="Search / Cache" sub="Elasticsearch / Redis" variant="neutral" />
+          <Arrow x1={560} y1={132} x2={603} y2={64} />
+          <Arrow x1={560} y1={144} x2={603} y2={144} />
+        </svg>
+      );
+
+    case 'kafka-architecture':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={84} w={120} h={64} title="Producers" sub="acks=all, Batching" variant="neutral" />
+          <GroupBox x={175} y={16} w={405} h={204} label="KAFKA CLUSTER (MODO KRAFT · RF=3 · MIN.ISR=2)" />
+          <BoxNode x={195} y={40} w={365} h={36} title="KRaft Controller Quorum (@metadata Raft)" variant="accent" />
+          <BoxNode x={195} y={92} w={112} h={112} title="Broker 1" sub="P0 Leader · P1 Fol" variant="primary" />
+          <BoxNode x={321} y={92} w={112} h={112} title="Broker 2" sub="P1 Leader · P2 Fol" variant="primary" />
+          <BoxNode x={447} y={92} w={112} h={112} title="Broker 3" sub="P2 Leader · P0 Fol" variant="primary" />
+          <BoxNode x={620} y={84} w={120} h={64} title="Consumers" sub="Zero-Copy Poll" variant="neutral" />
+
+          <Arrow x1={140} y1={116} x2={193} y2={132} label="TCP" />
+          <Arrow x1={560} y1={132} x2={618} y2={116} label="sendfile()" />
+        </svg>
+      );
+
+    case 'kafka-consumer-groups':
+      return (
+        <svg viewBox="0 0 760 215" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={18} y={20} w={210} h={176} label="TÓPICO (4 PARTIÇÕES)" />
+          <BoxNode x={34} y={44} w={178} h={30} title="Partition 0 (Offsets 0..N)" variant="primary" />
+          <BoxNode x={34} y={82} w={178} h={30} title="Partition 1 (Offsets 0..M)" variant="primary" />
+          <BoxNode x={34} y={120} w={178} h={30} title="Partition 2 (Offsets 0..K)" variant="primary" />
+          <BoxNode x={34} y={158} w={178} h={30} title="Partition 3 (Offsets 0..P)" variant="primary" />
+
+          <GroupBox x={295} y={16} w={205} h={184} label="GROUP A: BILLING (2 INST.)" />
+          <BoxNode x={312} y={54} w={170} h={52} title="Consumer A1" sub="Lê P0 e P1" variant="accent" />
+          <BoxNode x={312} y={126} w={170} h={52} title="Consumer A2" sub="Lê P2 e P3" variant="accent" />
+
+          <GroupBox x={535} y={16} w={205} h={184} label="GROUP B: LAKEHOUSE (4 INST.)" />
+          <BoxNode x={552} y={42} w={170} h={32} title="Consumer B1 (P0)" variant="neutral" />
+          <BoxNode x={552} y={80} w={170} h={32} title="Consumer B2 (P1)" variant="neutral" />
+          <BoxNode x={552} y={118} w={170} h={32} title="Consumer B3 (P2)" variant="neutral" />
+          <BoxNode x={552} y={156} w={170} h={32} title="Consumer B4 (P3)" variant="neutral" />
+
+          <Arrow x1={212} y1={59} x2={310} y2={74} />
+          <Arrow x1={212} y1={97} x2={310} y2={88} />
+          <Arrow x1={212} y1={135} x2={310} y2={146} />
+          <Arrow x1={212} y1={173} x2={310} y2={160} />
+          <Arrow x1={500} y1={108} x2={550} y2={108} label="Leitura Independente" dashed />
+        </svg>
+      );
+
+    case 'spark-execution-dag':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={24} w={190} h={74} title="Spark Driver" sub="Catalyst + DAGScheduler" variant="primary" />
+          <BoxNode x={20} y={128} w={190} h={66} title="Cluster Manager" sub="Kubernetes / YARN" variant="muted" />
+          <Arrow x1={115} y1={98} x2={115} y2={126} label="Solicita Pods" />
+
+          <GroupBox x={250} y={18} w={490} h={184} label="WORKERS: EXECUTORS & DAG STAGES" />
+          <BoxNode x={268} y={46} w={135} h={60} title="Stage 1 (Narrow)" sub="Scan + Filter + Map" variant="accent" />
+          <BoxNode x={438} y={46} w={118} h={60} title="Shuffle Write" sub="Boundary Wide" variant="neutral" />
+          <BoxNode x={592} y={46} w={132} h={60} title="Stage 2 (AQE)" sub="Join/Agg + Write" variant="accent" />
+          <Arrow x1={403} y1={76} x2={436} y2={76} />
+          <Arrow x1={556} y1={76} x2={590} y2={76} label="Fetch" />
+
+          <BoxNode x={268} y={128} w={220} h={56} title="Executor 1 (4 Cores · 16G)" sub="Tasks + Unified Memory" variant="neutral" />
+          <BoxNode x={504} y={128} w={220} h={56} title="Executor 2 (4 Cores · 16G)" sub="Tasks + Unified Memory" variant="neutral" />
+          <Arrow x1={210} y1={62} x2={266} y2={145} label="TaskSet" dashed />
+        </svg>
+      );
+
+    case 'spark-structured-streaming':
+      return (
+        <svg viewBox="0 0 760 200" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={70} w={135} h={60} title="Kafka Input" sub="Offsets [Start..End]" variant="neutral" />
+          <BoxNode x={205} y={70} w={165} h={60} title="Micro-Batch Engine" sub="Catalyst + Watermark" variant="accent" />
+          <BoxNode x={420} y={70} w={145} h={60} title="State Store" sub="RocksDB Incremental" variant="primary" />
+          <BoxNode x={615} y={70} w={125} h={60} title="Sink Atómico" sub="Iceberg / Delta" variant="neutral" />
+          <BoxNode x={245} y={150} w={265} h={36} title="Checkpoint Location (S3 / HDFS): Offset + Commit Log" variant="muted" />
+
+          <Arrow x1={155} y1={100} x2={203} y2={100} />
+          <Arrow x1={370} y1={100} x2={418} y2={100} />
+          <Arrow x1={565} y1={100} x2={613} y2={100} />
+          <Arrow x1={288} y1={130} x2={288} y2={148} dashed />
+          <Arrow x1={490} y1={130} x2={490} y2={148} dashed />
+        </svg>
+      );
+
+    case 'mysql-innodb-acid':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={18} y={16} w={350} h={188} label="MEMÓRIA RAM (INNODB BUFFER POOL)" />
+          <BoxNode x={36} y={48} w={145} h={58} title="Buffer Pool Pages" sub="Dados & Índices (16KB)" variant="primary" />
+          <BoxNode x={202} y={48} w={148} h={58} title="Log Buffer" sub="Alterações Pendentes" variant="accent" />
+          <BoxNode x={36} y={128} w={314} h={56} title="MVCC Read Views & Row Locks" sub="Isolamento concorrente sem bloquear leituras" variant="neutral" />
+
+          <GroupBox x={402} y={16} w={340} h={188} label="DISCO PERSISTENTE (DURABILIDADE)" />
+          <BoxNode x={422} y={46} w={145} h={62} title="Redo Log (WAL)" sub="fsync() no COMMIT" variant="accent" />
+          <BoxNode x={582} y={46} w={142} h={62} title="Undo Tablespace" sub="Rollback & Versões" variant="neutral" />
+          <BoxNode x={422} y={128} w={302} h={56} title="Tablespaces (.ibd) + Binlog" sub="Checkpoint Assíncrono & Replicação GTID" variant="primary" />
+
+          <Arrow x1={350} y1={77} x2={420} y2={77} label="Sequential" />
+          <Arrow x1={108} y1={106} x2={420} y2={152} label="Flush Dirty Pages" dashed />
+        </svg>
+      );
+
+    case 'dimensional-star-snowflake':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={352} h={198} label="STAR SCHEMA (1 SALTO · DESNORMALIZADO)" />
+          <BoxNode x={125} y={88} w={132} h={54} title="fact_sales" sub="FKs + Medidas" variant="primary" />
+          <BoxNode x={28} y={42} w={92} h={36} title="dim_date" variant="accent" />
+          <BoxNode x={256} y={42} w={96} h={36} title="dim_product" variant="accent" />
+          <BoxNode x={28} y={158} w={92} h={36} title="dim_store" variant="accent" />
+          <BoxNode x={256} y={158} w={96} h={36} title="dim_customer" variant="accent" />
+          <Arrow x1={120} y1={60} x2={145} y2={86} />
+          <Arrow x1={256} y1={60} x2={236} y2={86} />
+          <Arrow x1={120} y1={174} x2={145} y2={144} />
+          <Arrow x1={256} y1={174} x2={236} y2={144} />
+
+          <GroupBox x={392} y={14} w={352} h={198} label="SNOWFLAKE SCHEMA (HIERARQUIAS NORMALIZADAS)" />
+          <BoxNode x={410} y={88} w={110} h={54} title="fact_sales" sub="FKs + Medidas" variant="primary" />
+          <BoxNode x={542} y={46} w={92} h={40} title="dim_product" variant="neutral" />
+          <BoxNode x={646} y={46} w={86} h={40} title="dim_categ" variant="muted" />
+          <BoxNode x={542} y={140} w={92} h={40} title="dim_store" variant="neutral" />
+          <BoxNode x={646} y={140} w={86} h={40} title="dim_region" variant="muted" />
+          <Arrow x1={542} y1={66} x2={520} y2={98} />
+          <Arrow x1={646} y1={66} x2={634} y2={66} />
+          <Arrow x1={542} y1={160} x2={520} y2={132} />
+          <Arrow x1={646} y1={160} x2={634} y2={160} />
+        </svg>
+      );
+
+    case 'bi-observability-grafana':
+      return (
+        <svg viewBox="0 0 760 215" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={76} w={135} h={64} title="Serviços & Dados" sub="SDK OpenTelemetry" variant="neutral" />
+          <BoxNode x={198} y={76} w={135} h={64} title="OTel Collector" sub="OTLP gRPC :4317" variant="accent" />
+          <Arrow x1={155} y1={108} x2={196} y2={108} />
+
+          <BoxNode x={385} y={24} w={145} h={46} title="Prometheus" sub="Métricas PromQL" variant="primary" />
+          <BoxNode x={385} y={84} w={145} h={46} title="Grafana Loki" sub="Logs JSON Indexados" variant="primary" />
+          <BoxNode x={385} y={144} w={145} h={46} title="Grafana Tempo" sub="Distributed Traces" variant="primary" />
+          <Arrow x1={333} y1={94} x2={383} y2={47} />
+          <Arrow x1={333} y1={108} x2={383} y2={107} />
+          <Arrow x1={333} y1={122} x2={383} y2={167} />
+
+          <BoxNode x={580} y={52} w={158} h={110} title="Grafana Unified UI" sub="Correlação + Alerting" variant="accent" />
+          <Arrow x1={530} y1={47} x2={578} y2={80} />
+          <Arrow x1={530} y1={107} x2={578} y2={107} />
+          <Arrow x1={530} y1={167} x2={578} y2={134} />
+        </svg>
+      );
+
+    case 'linux-systemd-processes':
+      return (
+        <svg viewBox="0 0 760 205" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={20} y={76} w={155} h={58} title="systemd (PID 1)" sub="Units & Dependências" variant="primary" />
+          <GroupBox x={225} y={16} w={295} h={172} label="CGROUPS V2 ISOLATION" />
+          <BoxNode x={245} y={44} w={255} h={56} title="service: data-ingestor.service" sub="MemoryMax=4G · User=ingestor" variant="accent" />
+          <BoxNode x={245} y={114} w={255} h={56} title="timer: db-maintenance.timer" sub="OnCalendar + flock lock" variant="neutral" />
+          <Arrow x1={175} y1={95} x2={243} y2={72} />
+          <Arrow x1={175} y1={115} x2={243} y2={142} />
+
+          <BoxNode x={565} y={66} w={172} h={74} title="systemd-journald" sub="journalctl -u / -p err" variant="primary" />
+          <Arrow x1={500} y1={72} x2={563} y2={92} label="stdout/stderr" />
+          <Arrow x1={500} y1={142} x2={563} y2={115} />
+        </svg>
+      );
+
+    case 'docker-layers-network':
+      return (
+        <svg viewBox="0 0 760 215" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={18} y={16} w={345} h={184} label="OVERLAYFS IMAGE + CONTAINER" />
+          <BoxNode x={36} y={42} w={308} h={36} title="Container Writable Layer (Copy-on-Write)" variant="accent" />
+          <BoxNode x={36} y={86} w={308} h={30} title="Layer 3: Código App (Read-Only)" variant="neutral" />
+          <BoxNode x={36} y={122} w={308} h={30} title="Layer 2: Dependências Pip/Jar (Read-Only)" variant="neutral" />
+          <BoxNode x={36} y={158} w={308} h={30} title="Layer 1: Base Slim/Distroless (Read-Only)" variant="muted" />
+
+          <GroupBox x={392} y={16} w={350} h={184} label="SEGMENTAÇÃO DE REDES DOCKER" />
+          <BoxNode x={410} y={44} w={122} h={46} title="Reverse Proxy" sub="frontend_net" variant="neutral" />
+          <BoxNode x={410} y={126} w={122} h={52} title="Orders API" sub="frontend + db_net" variant="primary" />
+          <BoxNode x={582} y={126} w={142} h={52} title="PostgreSQL" sub="--internal db_net" variant="accent" />
+          <Arrow x1={471} y1={90} x2={471} y2={124} label="HTTP" />
+          <Arrow x1={532} y1={152} x2={580} y2={152} label="5432" />
+        </svg>
+      );
+
+    case 'kubernetes-cluster':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={18} y={16} w={330} h={192} label="CONTROL PLANE (HA QUORUM)" />
+          <BoxNode x={34} y={42} w={155} h={52} title="kube-apiserver" sub="Porta Única REST/RBAC" variant="primary" />
+          <BoxNode x={208} y={42} w={122} h={52} title="etcd (Raft)" sub="Estado Cluster" variant="accent" />
+          <BoxNode x={34} y={124} w={140} h={58} title="kube-scheduler" sub="Scoring de Nós" variant="neutral" />
+          <BoxNode x={190} y={124} w={140} h={58} title="Controller Mgr" sub="Reconciliation" variant="neutral" />
+          <Arrow x1={189} y1={68} x2={206} y2={68} />
+          <Arrow x1={104} y1={124} x2={104} y2={96} />
+          <Arrow x1={260} y1={124} x2={150} y2={96} dashed />
+
+          <GroupBox x={386} y={16} w={356} h={192} label="WORKER NODES (DATA PLANE)" />
+          <BoxNode x={404} y={44} w={155} h={146} title="Worker Node 1" sub="kubelet · containerd · Pods" variant="neutral" />
+          <BoxNode x={572} y={44} w={155} h={146} title="Worker Node 2" sub="kubelet · kube-proxy · Pods" variant="neutral" />
+          <Arrow x1={348} y1={68} x2={402} y2={88} label="Watch/Sync" />
+        </svg>
+      );
+
+    case 'kubernetes-service-ingress':
+      return (
+        <svg viewBox="0 0 760 205" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <BoxNode x={18} y={76} w={110} h={54} title="Cliente HTTPS" sub="api.empresa.pt" variant="neutral" />
+          <BoxNode x={172} y={76} w={155} h={54} title="Ingress / Gateway" sub="TLS + Path Routing L7" variant="accent" />
+          <BoxNode x={372} y={76} w={155} h={54} title="Service ClusterIP" sub="DNS Estável + L4 LB" variant="primary" />
+          <BoxNode x={578} y={24} w={160} h={46} title="Pod 1 (Ready)" sub="Readiness OK" variant="neutral" />
+          <BoxNode x={578} y={82} w={160} h={46} title="Pod 2 (Ready)" sub="Readiness OK" variant="neutral" />
+          <BoxNode x={578} y={140} w={160} h={46} title="Pod 3 (NotReady)" sub="Fora do EndpointSlice" variant="muted" />
+
+          <Arrow x1={128} y1={103} x2={170} y2={103} />
+          <Arrow x1={327} y1={103} x2={370} y2={103} />
+          <Arrow x1={527} y1={94} x2={576} y2={47} />
+          <Arrow x1={527} y1={105} x2={576} y2={105} />
+          <Arrow x1={527} y1={116} x2={576} y2={163} dashed />
+        </svg>
+      );
+
+    case 'cicd-gitops-pipeline':
+      return (
+        <svg viewBox="0 0 760 205" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={425} h={172} label="FASE CI (BUILD ONCE · VALIDATE · PUSH)" />
+          <BoxNode x={32} y={56} w={92} h={52} title="Git App" sub="PR / Merge" variant="neutral" />
+          <BoxNode x={148} y={56} w={132} h={52} title="Test + Scan" sub="Unit · SAST · Trivy" variant="accent" />
+          <BoxNode x={304} y={56} w={120} h={52} title="OCI Registry" sub="Digest SHA-256" variant="primary" />
+          <BoxNode x={148} y={128} w={276} h={42} title="Repo GitOps Manifests (Atualiza Tag)" variant="neutral" />
+          <Arrow x1={124} y1={82} x2={146} y2={82} />
+          <Arrow x1={280} y1={82} x2={302} y2={82} />
+          <Arrow x1={364} y1={108} x2={364} y2={126} />
+
+          <GroupBox x={470} y={16} w={274} h={172} label="FASE CD GITOPS (PULL MODEL)" />
+          <BoxNode x={490} y={56} w={118} h={52} title="ArgoCD" sub="Observa Git" variant="accent" />
+          <BoxNode x={490} y={124} w={236} h={48} title="Kubernetes Produção" sub="Canary / Rolling Sync" variant="primary" />
+          <Arrow x1={424} y1={149} x2={488} y2={92} label="Pull" />
+          <Arrow x1={549} y1={108} x2={549} y2={122} />
+        </svg>
+      );
+
+    case 'software-hexagonal-rest':
+      return (
+        <svg viewBox="0 0 760 215" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={18} w={180} h={178} label="DRIVING ADAPTERS" />
+          <BoxNode x={32} y={48} w={148} h={48} title="REST Controller" sub="OpenAPI + RFC 9457" variant="neutral" />
+          <BoxNode x={32} y={120} w={148} h={48} title="Kafka Consumer" sub="Event Handler" variant="neutral" />
+
+          <GroupBox x={232} y={18} w={296} h={178} label="CORE DOMAIN & USE CASES (0 DEPENDÊNCIAS)" />
+          <BoxNode x={250} y={48} w={92} h={120} title="Input Ports" sub="Interfaces" variant="accent" />
+          <BoxNode x={352} y={48} w={106} h={120} title="Domínio" sub="Entities + VOs" variant="primary" />
+          <BoxNode x={468} y={48} w={48} h={120} title="Out" sub="Ports" variant="accent" />
+
+          <GroupBox x={564} y={18} w={180} h={178} label="DRIVEN ADAPTERS" />
+          <BoxNode x={580} y={48} w={148} h={48} title="Postgres Adapter" sub="SQL Repository" variant="neutral" />
+          <BoxNode x={580} y={120} w={148} h={48} title="Gateway Client" sub="Circuit Breaker" variant="neutral" />
+
+          <Arrow x1={180} y1={72} x2={248} y2={88} />
+          <Arrow x1={180} y1={144} x2={248} y2={126} />
+          <Arrow x1={580} y1={72} x2={518} y2={88} label="Impl." />
+          <Arrow x1={580} y1={144} x2={518} y2={126} label="Impl." />
+        </svg>
+      );
+  }
+}
+
+export function ArchitectureDiagram({ diagramId }: ArchitectureDiagramProps) {
+  const meta = DIAGRAM_META[diagramId];
+  return (
+    <figure className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          Diagrama de Arquitetura · {meta.title}
+        </div>
+      </div>
+      <div className="p-4 sm:p-6">
+        {renderDiagramSvg(diagramId)}
+      </div>
+      <figcaption className="border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+        {meta.caption}
+      </figcaption>
+    </figure>
+  );
+}

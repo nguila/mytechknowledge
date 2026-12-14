@@ -1,0 +1,6 @@
+{
+  "name": "TECH KNOWLEDGE",
+  "description": "Plataforma de conhecimento técnico estruturado em Arquiteturas de Dados, Engenharia de Dados, Sistemas Distribuídos, Infraestrutura e Desenvolvimento de Software.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
