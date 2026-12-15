@@ -88,7 +88,12 @@ export type DiagramId =
   | 'db-expand-contract'
   | 'lakehouse-iceberg-architecture'
   | 'resilience-circuit-breaker'
-  | 'oauth2-oidc-pkce-flow';
+  | 'oauth2-oidc-pkce-flow'
+  | 'star-methodology-flow'
+  | 'competencies-differentiation'
+  | 'ai-secops-pipeline'
+  | 'llm-owasp-guardrails'
+  | 'ai-threat-defense-overview';
 
 export interface ChapterContent {
   id: string;
@@ -153,7 +158,118 @@ export interface ModuleData extends ModuleMetadata {
   setupGuide?: ModuleSetupGuide;
 }
 
+export interface CompetencyBehavior {
+  number: string;
+  title: string;
+  officialText: string;
+  detailedAnalysis: string[];
+  observableIndicators: string[];
+  publicAdminApplication: string;
+}
+
+export interface CompetencyTopicBlock {
+  id: string;
+  title: string;
+  paragraphs: string[];
+}
+
+export interface CompetencySituation {
+  title: string;
+  context: string;
+  challenge: string;
+  evidencedApproach: string;
+  behaviorsActivated: string[];
+}
+
+export interface CompetencyData {
+  id: string;
+  number: string;
+  code: string;
+  title: string;
+  shortTitle: string;
+  iconName: string;
+  focusAxis: string;
+  officialDefinition: string;
+  framingAndContext: string[];
+  detailedInterpretation: CompetencyTopicBlock[];
+  behaviors: CompetencyBehavior[];
+  associatedKnowledge: string[];
+  associatedAttitudes: string[];
+  professionalExamples: CompetencyTopicBlock[];
+  publicAdminExamples: CompetencyTopicBlock[];
+  illustrativeSituations: CompetencySituation[];
+  bestPractices: string[];
+  pitfallsToAvoid: string[];
+  keyTakeaways: string[];
+}
+
+export interface StarComponentDoc {
+  letter: 'S' | 'T' | 'A' | 'R';
+  name: string;
+  subtitle: string;
+  purpose: string;
+  guidingPrinciples: string[];
+  structuralFocus: string;
+}
+
+export interface StarIllustrativeExample {
+  competencyId: string;
+  competencyNumber: string;
+  competencyTitle: string;
+  scenarioTitle: string;
+  contextLabel: string;
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+  evidencedBehaviors: string[];
+}
+
+export interface StarMethodologyData {
+  title: string;
+  subtitle: string;
+  introduction: string[];
+  components: StarComponentDoc[];
+  structuringGuidelines: {
+    title: string;
+    description: string;
+  }[];
+  pitfallsInAccounts: string[];
+  examples: StarIllustrativeExample[];
+}
+
+export interface CompetencyDiffAxis {
+  competencyId: string;
+  competencyNumber: string;
+  title: string;
+  primaryFocus: string;
+  triggerQuestion: string;
+  coreAction: string;
+  distinctionNote: string;
+}
+
+export interface CompetencyOverlapScenario {
+  scenarioTitle: string;
+  description: string;
+  perspectives: {
+    competencyTitle: string;
+    analyticalAngle: string;
+  }[];
+}
+
+export interface CompetencyDifferentiationData {
+  title: string;
+  subtitle: string;
+  introduction: string[];
+  axes: CompetencyDiffAxis[];
+  comparisonTable: ComparisonTable;
+  overlapScenarios: CompetencyOverlapScenario[];
+  synthesisPoints: string[];
+}
+
 export interface SearchResult {
+  area?: 'tech' | 'competencies' | 'ai-cyber';
+  targetType?: 'chapter' | 'competency' | 'competency-star' | 'competency-diff' | 'ai-chapter';
   moduleId: string;
   moduleNumber: string;
   moduleTitle: string;
@@ -163,5 +279,5 @@ export interface SearchResult {
   subtopicId?: string;
   subtopicTitle?: string;
   excerpt: string;
-  matchType: 'module' | 'chapter' | 'subtopic' | 'content' | 'code';
+  matchType: 'module' | 'chapter' | 'subtopic' | 'content' | 'code' | 'competency' | 'methodology';
 }

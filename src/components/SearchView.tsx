@@ -15,6 +15,8 @@ const MATCH_TYPE_LABEL: Record<SearchResult['matchType'], string> = {
   subtopic: 'Subcapítulo',
   content: 'Conteúdo técnico',
   code: 'Código e configuração',
+  competency: 'Competência comportamental',
+  methodology: 'Metodologia / Comparação',
 };
 
 export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchViewProps) {
@@ -31,7 +33,7 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
             Resultados para “{query}”
           </h1>
           <p className="mt-1 text-sm text-slate-500 tabular-nums dark:text-slate-400">
-            {results.length} {results.length === 1 ? 'correspondência encontrada' : 'correspondências encontradas'} nos {MODULES.length} módulos
+            {results.length} {results.length === 1 ? 'correspondência encontrada' : 'correspondências encontradas'} nos {MODULES.length} módulos técnicos e competências
           </p>
         </div>
 
@@ -51,7 +53,7 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
             Sem resultados correspondentes
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Experimente pesquisar por termos como “Kafka”, “CAP Theorem”, “SCD”, “InnoDB”, “systemd”, “Kubernetes” ou “SOLID”.
+            Experimente pesquisar por termos como “Kafka”, “Kubernetes”, “Veeam”, “Prompt Injection”, “UEBA”, “Colaboração”, “STAR” ou “RGPD”.
           </p>
         </div>
       ) : (
@@ -64,19 +66,43 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
                 className="group w-full rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-600/50 hover:bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500/50 dark:hover:bg-slate-900/80"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <span>
-                    <span className="font-mono font-semibold text-blue-700 dark:text-blue-400">
-                      Módulo {res.moduleNumber}
+                  {res.area === 'competencies' ? (
+                    <span>
+                      <span className="font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        {res.targetType === 'competency'
+                          ? `Competência ${res.chapterNumber}`
+                          : 'Desenvolvimento de Competências'}
+                      </span>
+                      <span className="mx-1.5" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{res.moduleTitle}</span>
                     </span>
-                    <span className="mx-1.5" aria-hidden="true">
-                      ·
+                  ) : res.area === 'ai-cyber' ? (
+                    <span>
+                      <span className="font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        AI &amp; Cibersegurança
+                      </span>
+                      <span className="mx-1.5" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>Capítulo {res.chapterNumber}</span>
                     </span>
-                    <span>{res.moduleTitle}</span>
-                    <span className="mx-1.5" aria-hidden="true">
-                      ·
+                  ) : (
+                    <span>
+                      <span className="font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        Módulo {res.moduleNumber}
+                      </span>
+                      <span className="mx-1.5" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{res.moduleTitle}</span>
+                      <span className="mx-1.5" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>Capítulo {res.chapterNumber}</span>
                     </span>
-                    <span>Capítulo {res.chapterNumber}</span>
-                  </span>
+                  )}
                   <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                     {MATCH_TYPE_LABEL[res.matchType]}
                   </span>
@@ -92,7 +118,7 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
                 </p>
 
                 <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-400">
-                  Abrir capítulo diretamente
+                  {res.area === 'competencies' ? 'Abrir secção diretamente' : 'Abrir capítulo diretamente'}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
               </button>

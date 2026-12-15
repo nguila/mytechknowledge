@@ -134,6 +134,26 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Fluxo OAuth 2.0 Authorization Code + PKCE e Validação Zero-Trust',
     caption: 'Troca segura via S256 code_verifier, verificação de assinatura assimétrica JWKS (RS256) e controlo anti-BOLA ao nível do recurso.',
   },
+  'star-methodology-flow': {
+    title: 'Estrutura de Evidência Comportamental — Modelo STAR',
+    caption: 'Organização lógica de experiências profissionais reais desde o enquadramento factual (S/T) até à ação individual observável (A) e ao impacto mensurável (R).',
+  },
+  'competencies-differentiation': {
+    title: 'Eixos de Diferenciação das Quatro Competências Comportamentais',
+    caption: 'Distinção funcional entre foco relacional (Colaboração), evolução de processos (Mudança e Inovação), rigor analítico (Análise Crítica) e proteção preventiva (Segurança).',
+  },
+  'ai-secops-pipeline': {
+    title: 'Arquitetura SecOps Assistida por IA: UEBA, RAG e SOAR Human-in-the-Loop',
+    caption: 'Telemetria EDR/SIEM normalizada alimenta modelos de anomalias (UEBA) e copiloto RAG sobre Threat Intelligence, propondo contenção SOAR validada por analista.',
+  },
+  'llm-owasp-guardrails': {
+    title: 'Arquitetura Zero-Trust de Guardrails para LLMs e Agentes (OWASP Top 10 LLM)',
+    caption: 'Defesa em camadas: deteção de Prompt Injection e PII na entrada, controlo ACL por documento no Vector DB, sandboxing de ferramentas e filtragem DLP na saída.',
+  },
+  'ai-threat-defense-overview': {
+    title: 'Visão Estratégica: Fluxo de Ameaças (8 Etapas) vs. Camadas de Defesa em Profundidade',
+    caption: 'Mapeamento ponta-a-ponta entre a cadeia de ataque (Threat Injection ao Feedback Loop) e as três camadas de defesa IA (Identify & Prevent, Detect & Analyze, Respond & Adapt).',
+  },
 };
 
 function BoxNode({
@@ -1134,16 +1154,160 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={598} y1={175} x2={620} y2={175} />
         </svg>
       );
+
+    case 'star-methodology-flow':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={728} h={124} label="SEQUÊNCIA ESTRUTURADA DO MODELO STAR (EVIDÊNCIA FACTUAL)" />
+          <BoxNode x={30} y={48} w={152} h={74} title="S · Situação" sub="Contexto real e equipa" variant="neutral" />
+          <BoxNode x={212} y={48} w={152} h={74} title="T · Tarefa" sub="Objetivo e responsabilidade" variant="accent" />
+          <BoxNode x={394} y={48} w={162} h={74} title="A · Ação (Núcleo)" sub="Decisões e atos próprios" variant="primary" />
+          <BoxNode x={586} y={48} w={142} h={74} title="R · Resultado" sub="Impacto verificável" variant="accent" />
+          <Arrow x1={182} y1={85} x2={210} y2={85} />
+          <Arrow x1={364} y1={85} x2={392} y2={85} />
+          <Arrow x1={556} y1={85} x2={584} y2={85} />
+
+          <GroupBox x={16} y={152} w={728} h={58} label="CRITÉRIOS DE VALIDAÇÃO DA EVIDÊNCIA COMPORTAMENTAL" />
+          <BoxNode x={30} y={172} w={218} h={30} title="Proporção: 20% S/T · 60% A · 20% R" variant="muted" />
+          <BoxNode x={264} y={172} w={228} h={30} title="Distinção: 'Eu executei' vs. 'A equipa'" variant="muted" />
+          <BoxNode x={508} y={172} w={220} h={30} title="Ligação aos 3 Comportamentos Oficiais" variant="muted" />
+        </svg>
+      );
+
+    case 'competencies-differentiation':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={14} w={354} h={100} label="EIXO RELACIONAL E COLETIVO" />
+          <BoxNode x={32} y={42} w={322} h={58} title="01 · Orientação para a Colaboração" sub="Relações · Partilha · Coesão · Objetivos comuns" variant="primary" />
+
+          <GroupBox x={390} y={14} w={354} h={100} label="EIXO EVOLUTIVO E DE MODERNIZAÇÃO" />
+          <BoxNode x={406} y={42} w={322} h={58} title="02 · Orientação para a Mudança e Inovação" sub="Desafiar pressupostos · Melhoria contínua · Adaptação" variant="accent" />
+
+          <GroupBox x={16} y={124} w={354} h={100} label="EIXO COGNITIVO E DECISÓRIO" />
+          <BoxNode x={32} y={152} w={322} h={58} title="03 · Análise Crítica e Resolução de Problemas" sub="Factos e evidências · Causa raiz · Soluções viáveis" variant="accent" />
+
+          <GroupBox x={390} y={124} w={354} h={100} label="EIXO PREVENTIVO E NORMATIVO" />
+          <BoxNode x={406} y={152} w={322} h={58} title="04 · Orientação para a Segurança" sub="Riscos · Normas · Confidencialidade · Prevenção" variant="primary" />
+        </svg>
+      );
+
+    case 'ai-secops-pipeline':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={175} h={192} label="TELEMETRIA & INGESTÃO" />
+          <BoxNode x={30} y={46} w={146} h={46} title="EDR / Sysmon / Auth" sub="Logs Endpoints & AD" variant="neutral" />
+          <BoxNode x={30} y={102} w={146} h={46} title="Firewall / DNS / NetFlow" sub="Tráfego L3-L7" variant="neutral" />
+          <BoxNode x={30} y={158} w={146} h={40} title="SIEM Normalizer (OCSF)" variant="muted" />
+
+          <GroupBox x={214} y={16} w={300} h={192} label="MOTOR DE DETEÇÃO & TRIAGEM IA" />
+          <BoxNode x={230} y={46} w={132} h={64} title="ML / UEBA" sub="Isolation Forest · Drift" variant="accent" />
+          <BoxNode x={372} y={46} w={128} h={64} title="RAG Threat Intel" sub="MITRE ATT&CK + CVEs" variant="neutral" />
+          <BoxNode x={230} y={128} w={270} h={64} title="SOC Copilot (LLM Privado)" sub="Correlação · Query KQL/Sigma · Sumário" variant="primary" />
+          <Arrow x1={296} y1={110} x2={296} y2={126} />
+          <Arrow x1={436} y1={110} x2={436} y2={126} dashed />
+
+          <GroupBox x={536} y={16} w={208} h={192} label="ORQUESTRAÇÃO & CONTENÇÃO" />
+          <BoxNode x={552} y={46} w={176} h={64} title="Human-in-the-Loop" sub="Analista N2/N3 aprova" variant="accent" />
+          <BoxNode x={552} y={128} w={176} h={64} title="SOAR Playbook" sub="Isola Host · Revoga Token" variant="primary" />
+          <Arrow x1={191} y1={112} x2={228} y2={78} label="Eventos" />
+          <Arrow x1={500} y1={160} x2={550} y2={78} label="Caso" />
+          <Arrow x1={640} y1={110} x2={640} y2={126} label="Aprova" />
+        </svg>
+      );
+
+    case 'llm-owasp-guardrails':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={180} h={196} label="1. INPUT GUARDRAILS" />
+          <BoxNode x={30} y={46} w={152} h={52} title="Prompt + Contexto" sub="Utilizador OIDC" variant="neutral" />
+          <BoxNode x={30} y={114} w={152} h={82} title="Sanitizer & Scanner" sub="Anti-Injection · DLP PII" variant="accent" />
+          <Arrow x1={106} y1={98} x2={106} y2={112} />
+
+          <GroupBox x={218} y={16} w={314} h={196} label="2. RUNTIME SEGURO & RAG COM ACL" />
+          <BoxNode x={234} y={46} w={138} h={64} title="Vector DB + ACL" sub="Filtro RBAC por Doc" variant="neutral" />
+          <BoxNode x={384} y={46} w={134} h={64} title="Tool Sandbox" sub="Least Privilege API" variant="muted" />
+          <BoxNode x={234} y={128} w={284} h={68} title="LLM / Gateway Empresarial" sub="Separação System vs. Untrusted Data" variant="primary" />
+          <Arrow x1={303} y1={110} x2={303} y2={126} />
+          <Arrow x1={451} y1={128} x2={451} y2={112} label="Whitelist" dashed />
+
+          <GroupBox x={554} y={16} w={190} h={196} label="3. OUTPUT GUARDRAILS" />
+          <BoxNode x={570} y={46} w={158} h={64} title="Output Validator" sub="Bloqueia Secrets / XSS" variant="accent" />
+          <BoxNode x={570} y={128} w={158} h={68} title="Audit Log & SIEM" sub="Trace Imutável RGPD" variant="neutral" />
+          <Arrow x1={182} y1={155} x2={232} y2={155} label="Limpo" />
+          <Arrow x1={518} y1={155} x2={568} y2={78} label="Check" />
+          <Arrow x1={649} y1={110} x2={649} y2={126} />
+        </svg>
+      );
+
+    case 'ai-threat-defense-overview':
+      return (
+        <svg viewBox="0 0 760 320" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={12} w={280} h={296} label="THE THREAT FLOW (8 ETAPAS DE PENETRAÇÃO)" />
+          <BoxNode x={30} y={34} w={252} h={28} title="1. Threat Injection · Entradas Maliciosas" variant="neutral" />
+          <BoxNode x={30} y={67} w={252} h={28} title="2. Exploit Attempts · Vetores e Scans" variant="neutral" />
+          <BoxNode x={30} y={100} w={252} h={28} title="3. Access Bypass · Evasão de Limites/IAM" variant="neutral" />
+          <BoxNode x={30} y={133} w={252} h={28} title="4. Network Intrusion · Mapeamento Interno" variant="accent" />
+          <BoxNode x={30} y={166} w={252} h={28} title="5. Payload Execution · Triggers e Malware" variant="accent" />
+          <BoxNode x={30} y={199} w={252} h={28} title="6. Exfiltration & Damage · Roubo/Impacto" variant="primary" />
+          <BoxNode x={30} y={232} w={252} h={28} title="7. Lateral Movement · Pivoting Profundo" variant="primary" />
+          <BoxNode x={30} y={265} w={252} h={28} title="8. Feedback Loop · Inteligência Contínua" variant="muted" />
+
+          <GroupBox x={332} y={12} w={412} h={92} label="CAMADA 1 · IDENTIFY & PREVENT (PRE-EMPTING THREATS)" />
+          <BoxNode x={346} y={36} w={184} h={28} title="Risk Assessment & Asset Discovery" variant="accent" />
+          <BoxNode x={542} y={36} w={188} h={28} title="Vulnerability Scans & Drills" variant="neutral" />
+          <BoxNode x={346} y={69} w={384} h={26} title="Identity Management (IAM) · Dynamic Policies" variant="neutral" />
+
+          <GroupBox x={332} y={112} w={412} h={82} label="CAMADA 2 · DETECT & ANALYZE (MITIGAÇÃO EM TEMPO REAL)" />
+          <BoxNode x={346} y={136} w={184} h={46} title="Anomaly Scanning" sub="Pattern Analysis (UEBA)" variant="primary" />
+          <BoxNode x={542} y={136} w={188} h={46} title="Traffic Inspection" sub="Malware Check (DPI / EDR)" variant="accent" />
+
+          <GroupBox x={332} y={202} w={412} h={106} label="CAMADA 3 · RESPOND & ADAPT (RESILIÊNCIA PÓS-INCIDENTE)" />
+          <BoxNode x={346} y={226} w={184} h={34} title="Orchestration & Playbooks" sub="Active Threat Containment" variant="primary" />
+          <BoxNode x={542} y={226} w={188} h={34} title="Incident Forensics" sub="Alert Prioritization (RBA)" variant="neutral" />
+          <BoxNode x={346} y={266} w={384} h={32} title="Continuous Learning & Policy Adaptation · Mercado: $31.25B (2026) -> $95.25B (2031) · CAGR 25%" variant="muted" />
+
+          <Arrow x1={282} y1={80} x2={330} y2={62} label="Bloqueio" />
+          <Arrow x1={282} y1={162} x2={330} y2={156} label="Deteção" />
+          <Arrow x1={282} y1={246} x2={330} y2={246} label="Contenção" />
+        </svg>
+      );
   }
 }
 
 export function ArchitectureDiagram({ diagramId }: ArchitectureDiagramProps) {
   const meta = DIAGRAM_META[diagramId];
+  const isCompetencyDiagram =
+    diagramId === 'star-methodology-flow' || diagramId === 'competencies-differentiation';
   return (
     <figure className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-          Diagrama de Arquitetura · {meta.title}
+          {isCompetencyDiagram ? 'Diagrama Conceptual' : 'Diagrama de Arquitetura'} · {meta.title}
         </div>
       </div>
       <div className="p-4 sm:p-6">

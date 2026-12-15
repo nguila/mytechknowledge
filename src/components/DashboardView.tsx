@@ -1,14 +1,30 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Award, BrainCircuit, Compass, Layers, Terminal } from 'lucide-react';
 import { DOMAIN_FILTERS, MODULES } from '../data';
+import { AI_CYBERSECURITY_MODULE } from '../data/aiCybersecurity';
+import { COMPETENCIES } from '../data/competencies';
 import { ModuleDomain } from '../types/knowledge';
 import { ModuleIcon } from './ModuleIcon';
 
 interface DashboardViewProps {
   onSelectModule: (moduleId: string) => void;
+  onSelectCompetenciesOverview?: () => void;
+  onSelectCompetency?: (competencyId: string) => void;
+  onSelectStarMethodology?: () => void;
+  onSelectDifferentiation?: () => void;
+  onSelectAiCyber?: (tab?: 'chapters' | 'setup') => void;
+  onSelectAiCyberChapter?: (chapterId: string) => void;
 }
 
-export function DashboardView({ onSelectModule }: DashboardViewProps) {
+export function DashboardView({
+  onSelectModule,
+  onSelectCompetenciesOverview,
+  onSelectCompetency,
+  onSelectStarMethodology,
+  onSelectDifferentiation,
+  onSelectAiCyber,
+  onSelectAiCyberChapter,
+}: DashboardViewProps) {
   const [selectedDomain, setSelectedDomain] = useState<ModuleDomain>('all');
 
   const totalChapters = MODULES.reduce((acc, mod) => acc + mod.chapters.length, 0);
@@ -36,8 +52,8 @@ export function DashboardView({ onSelectModule }: DashboardViewProps) {
           Plataforma de consulta e estudo aprofundado concebida para preparação de provas de
           conhecimentos técnicos em Arquiteturas de Dados, Engenharia de Dados, Sistemas
           Distribuídos, Infraestrutura, Proteção de Dados, Continuidade de Negócio e
-          Desenvolvimento de Software. Todo o conteúdo está organizado por módulos, capítulos,
-          diagramas de arquitetura, tabelas comparativas e exemplos técnicos comentados.
+          Desenvolvimento de Software — complementada pela área de preparação documental para
+          Entrevista de Avaliação de Competências na Administração Pública.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 tabular-nums dark:text-slate-400">
@@ -65,11 +81,166 @@ export function DashboardView({ onSelectModule }: DashboardViewProps) {
             </strong>{' '}
             exemplos de configuração e código
           </span>
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            <strong className="font-semibold text-slate-900 dark:text-slate-100">
+              {COMPETENCIES.length}
+            </strong>{' '}
+            competências comportamentais
+          </span>
         </div>
       </section>
 
-      {/* Filtro funcional por domínio */}
-      <section className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      {/* Destaque Área 2: Entrevista de Avaliação de Competências */}
+      {onSelectCompetenciesOverview && (
+        <section className="mt-7 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center dark:border-slate-800">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-blue-600">
+                <Award className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
+                  Área 2 · Desenvolvimento de Competências · Administração Pública
+                </div>
+                <h2 className="mt-0.5 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  Entrevista de Avaliação de Competências
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Documentação oficial das quatro competências comportamentais, análise detalhada dos
+                  comportamentos observáveis, Metodologia STAR e diferenciação comparativa.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {onSelectStarMethodology && (
+                <button
+                  type="button"
+                  onClick={onSelectStarMethodology}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  Modelo STAR
+                </button>
+              )}
+              {onSelectDifferentiation && (
+                <button
+                  type="button"
+                  onClick={onSelectDifferentiation}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  Diferenciação
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onSelectCompetenciesOverview}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                Abrir separador
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {onSelectCompetency && (
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {COMPETENCIES.map((comp) => (
+                <button
+                  key={comp.id}
+                  type="button"
+                  onClick={() => onSelectCompetency(comp.id)}
+                  className="group flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-blue-600/50 hover:bg-blue-50/50 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/20"
+                >
+                  <ModuleIcon
+                    name={comp.iconName}
+                    className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      Competência {comp.number}
+                    </div>
+                    <div className="truncate text-xs font-semibold text-slate-900 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-300">
+                      {comp.title}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Destaque Área 3: AI & Cibersegurança */}
+      {onSelectAiCyber && (
+        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center dark:border-slate-800">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-blue-600">
+                <BrainCircuit className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
+                  Separador Especializado · Segurança & Inteligência Artificial
+                </div>
+                <h2 className="mt-0.5 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  {AI_CYBERSECURITY_MODULE.title}
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  IA defensiva para SOC/UEBA e RAG, ameaças OWASP Top 10 for LLM &amp; MITRE ATLAS,
+                  guardrails Zero-Trust, deepfakes, Shadow AI (RGPD/EU AI Act/NIS2) e Red Teaming contínuo.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onSelectAiCyber('setup')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-blue-600/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+              >
+                <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                Instalar e Testar
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectAiCyber('chapters')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                Abrir separador
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {onSelectAiCyberChapter && (
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {AI_CYBERSECURITY_MODULE.chapters.slice(0, 4).map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => onSelectAiCyberChapter(ch.id)}
+                  className="group rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-blue-600/50 hover:bg-blue-50/50 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/20"
+                >
+                  <div className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    Capítulo {ch.number}
+                  </div>
+                  <div className="mt-0.5 line-clamp-1 text-xs font-semibold text-slate-900 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-300">
+                    {ch.title}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Área 1: Filtro funcional por domínio */}
+      <section className="mt-7 flex flex-wrap items-center justify-between gap-4">
         <div
           role="tablist"
           aria-label="Filtrar módulos por área técnica"
@@ -97,11 +268,11 @@ export function DashboardView({ onSelectModule }: DashboardViewProps) {
         </div>
 
         <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-          A apresentar {visibleModules.length} de {MODULES.length} módulos
+          A apresentar {visibleModules.length} de {MODULES.length} módulos técnicos
         </div>
       </section>
 
-      {/* Grelha dos 12 Módulos */}
+      {/* Grelha dos Módulos Técnicos */}
       <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visibleModules.map((mod) => (
           <button

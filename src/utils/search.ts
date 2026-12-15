@@ -1,4 +1,10 @@
 import { MODULES } from '../data';
+import { AI_CYBERSECURITY_MODULE } from '../data/aiCybersecurity';
+import {
+  COMPETENCIES,
+  COMPETENCIES_DIFFERENTIATION,
+  STAR_METHODOLOGY,
+} from '../data/competencies';
 import { SearchResult } from '../types/knowledge';
 
 function normalizeText(value: string): string {
@@ -40,7 +46,12 @@ export function searchKnowledge(rawQuery: string, limit = 30): SearchResult[] {
 
   const scored: ScoredResult[] = [];
 
-  for (const mod of MODULES) {
+  const searchableModules = [
+    ...MODULES.map((mod) => ({ mod, isAiCyber: false })),
+    { mod: AI_CYBERSECURITY_MODULE, isAiCyber: true },
+  ];
+
+  for (const { mod, isAiCyber } of searchableModules) {
     for (const ch of mod.chapters) {
       let score = 0;
       let matchType: SearchResult['matchType'] = 'content';
@@ -140,6 +151,8 @@ export function searchKnowledge(rawQuery: string, limit = 30): SearchResult[] {
         scored.push({
           score,
           result: {
+            area: isAiCyber ? 'ai-cyber' : 'tech',
+            targetType: isAiCyber ? 'ai-chapter' : 'chapter',
             moduleId: mod.id,
             moduleNumber: mod.number,
             moduleTitle: mod.shortTitle,
@@ -153,6 +166,217 @@ export function searchKnowledge(rawQuery: string, limit = 30): SearchResult[] {
           },
         });
       }
+    }
+  }
+
+  // Search Competencies (Area 2)
+  for (const comp of COMPETENCIES) {
+    let score = 0;
+    let bestExcerpt = comp.officialDefinition;
+    let matchedSectionId: string | undefined;
+    let matchedSectionTitle: string | undefined;
+
+    const compTitleNorm = normalizeText(comp.title);
+    const defNorm = normalizeText(comp.officialDefinition);
+
+    if (compTitleNorm.includes(queryNorm)) {
+      score += 125;
+    } else if (tokens.every((t) => compTitleNorm.includes(t))) {
+      score += 95;
+    }
+
+    if (defNorm.includes(queryNorm)) {
+      score += 75;
+    }
+
+    for (const block of comp.detailedInterpretation) {
+      const bTitleNorm = normalizeText(block.title);
+      if (bTitleNorm.includes(queryNorm) || tokens.every((t) => bTitleNorm.includes(t))) {
+        score += 70;
+        if (!matchedSectionId) {
+          matchedSectionId = block.id;
+          matchedSectionTitle = block.title;
+          bestExcerpt = block.paragraphs[0] || comp.officialDefinition;
+        }
+      }
+      for (const p of block.paragraphs) {
+        const pNorm = normalizeText(p);
+        if (pNorm.includes(queryNorm)) {
+          score += 42;
+          if (!matchedSectionId) {
+            matchedSectionId = block.id;
+            matchedSectionTitle = block.title;
+            bestExcerpt = buildExcerpt(p, queryNorm);
+          }
+        }
+      }
+    }
+
+    const compPool = [
+      ...comp.framingAndContext,
+      ...comp.behaviors.flatMap((b) => [
+        b.title,
+        b.officialText,
+        ...b.detailedAnalysis,
+        ...b.observableIndicators,
+        b.publicAdminApplication,
+      ]),
+      ...comp.associatedKnowledge,
+      ...comp.associatedAttitudes,
+      ...comp.professionalExamples.flatMap((e) => [e.title, ...e.paragraphs]),
+      ...comp.publicAdminExamples.flatMap((e) => [e.title, ...e.paragraphs]),
+      ...comp.illustrativeSituations.flatMap((s) => [
+        s.title,
+        s.context,
+        s.challenge,
+        s.evidencedApproach,
+      ]),
+      ...comp.bestPractices,
+      ...comp.pitfallsToAvoid,
+      ...comp.keyTakeaways,
+    ];
+
+    for (const text of compPool) {
+      const tNorm = normalizeText(text);
+      if (tNorm.includes(queryNorm)) {
+        score += 36;
+        if (bestExcerpt === comp.officialDefinition) {
+          bestExcerpt = buildExcerpt(text, queryNorm);
+        }
+      } else if (tokens.every((t) => tNorm.includes(t))) {
+        score += 18;
+        if (bestExcerpt === comp.officialDefinition) {
+          bestExcerpt = buildExcerpt(text, tokens[0]);
+        }
+      }
+    }
+
+    if (score > 0) {
+      scored.push({
+        score,
+        result: {
+          area: 'competencies',
+          targetType: 'competency',
+          moduleId: 'competencias',
+          moduleNumber: comp.number,
+          moduleTitle: 'Entrevista de Avaliação de Competências',
+          chapterId: comp.id,
+          chapterNumber: comp.number,
+          chapterTitle: comp.title,
+          subtopicId: matchedSectionId,
+          subtopicTitle: matchedSectionTitle,
+          excerpt: bestExcerpt,
+          matchType: 'competency',
+        },
+      });
+    }
+  }
+
+  // Search STAR Methodology
+  {
+    let score = 0;
+    let bestExcerpt = STAR_METHODOLOGY.subtitle;
+    const starTitleNorm = normalizeText(STAR_METHODOLOGY.title);
+    if (starTitleNorm.includes(queryNorm) || tokens.every((t) => starTitleNorm.includes(t))) {
+      score += 115;
+    }
+    const starPool = [
+      STAR_METHODOLOGY.subtitle,
+      ...STAR_METHODOLOGY.introduction,
+      ...STAR_METHODOLOGY.components.flatMap((c) => [
+        `${c.letter} ${c.name} ${c.subtitle}`,
+        c.purpose,
+        ...c.guidingPrinciples,
+      ]),
+      ...STAR_METHODOLOGY.structuringGuidelines.flatMap((g) => [g.title, g.description]),
+      ...STAR_METHODOLOGY.examples.flatMap((e) => [
+        e.scenarioTitle,
+        e.situation,
+        e.task,
+        e.action,
+        e.result,
+      ]),
+    ];
+    for (const text of starPool) {
+      const tNorm = normalizeText(text);
+      if (tNorm.includes(queryNorm)) {
+        score += 35;
+        if (bestExcerpt === STAR_METHODOLOGY.subtitle) {
+          bestExcerpt = buildExcerpt(text, queryNorm);
+        }
+      } else if (tokens.every((t) => tNorm.includes(t))) {
+        score += 18;
+      }
+    }
+    if (score > 0) {
+      scored.push({
+        score,
+        result: {
+          area: 'competencies',
+          targetType: 'competency-star',
+          moduleId: 'competencias',
+          moduleNumber: 'STAR',
+          moduleTitle: 'Entrevista de Avaliação de Competências',
+          chapterId: 'metodologia-star',
+          chapterNumber: 'STAR',
+          chapterTitle: STAR_METHODOLOGY.title,
+          excerpt: bestExcerpt,
+          matchType: 'methodology',
+        },
+      });
+    }
+  }
+
+  // Search Differentiation
+  {
+    let score = 0;
+    let bestExcerpt = COMPETENCIES_DIFFERENTIATION.subtitle;
+    const diffTitleNorm = normalizeText(COMPETENCIES_DIFFERENTIATION.title);
+    if (diffTitleNorm.includes(queryNorm) || tokens.every((t) => diffTitleNorm.includes(t))) {
+      score += 110;
+    }
+    const diffPool = [
+      COMPETENCIES_DIFFERENTIATION.subtitle,
+      ...COMPETENCIES_DIFFERENTIATION.introduction,
+      ...COMPETENCIES_DIFFERENTIATION.axes.flatMap((a) => [
+        a.title,
+        a.primaryFocus,
+        a.coreAction,
+        a.distinctionNote,
+      ]),
+      ...COMPETENCIES_DIFFERENTIATION.overlapScenarios.flatMap((s) => [
+        s.scenarioTitle,
+        s.description,
+        ...s.perspectives.map((p) => `${p.competencyTitle}: ${p.analyticalAngle}`),
+      ]),
+    ];
+    for (const text of diffPool) {
+      const tNorm = normalizeText(text);
+      if (tNorm.includes(queryNorm)) {
+        score += 34;
+        if (bestExcerpt === COMPETENCIES_DIFFERENTIATION.subtitle) {
+          bestExcerpt = buildExcerpt(text, queryNorm);
+        }
+      } else if (tokens.every((t) => tNorm.includes(t))) {
+        score += 16;
+      }
+    }
+    if (score > 0) {
+      scored.push({
+        score,
+        result: {
+          area: 'competencies',
+          targetType: 'competency-diff',
+          moduleId: 'competencias',
+          moduleNumber: 'COMP',
+          moduleTitle: 'Entrevista de Avaliação de Competências',
+          chapterId: 'diferenciacao',
+          chapterNumber: 'COMP',
+          chapterTitle: COMPETENCIES_DIFFERENTIATION.title,
+          excerpt: bestExcerpt,
+          matchType: 'methodology',
+        },
+      });
     }
   }
 

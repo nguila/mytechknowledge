@@ -5,6 +5,7 @@ import { searchKnowledge } from '../utils/search';
 
 interface HeaderProps {
   activeModule: ModuleData | null;
+  breadcrumbLabel?: string;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onGoHome: () => void;
@@ -17,6 +18,7 @@ interface HeaderProps {
 
 export function Header({
   activeModule,
+  breadcrumbLabel,
   theme,
   onToggleTheme,
   onGoHome,
@@ -96,8 +98,10 @@ export function Header({
             <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
               /
             </span>
-            <span className="max-w-[260px] truncate font-medium text-slate-700 dark:text-slate-200">
-              {activeModule
+            <span className="max-w-[280px] truncate font-medium text-slate-700 dark:text-slate-200">
+              {breadcrumbLabel
+                ? breadcrumbLabel
+                : activeModule
                 ? `${activeModule.number}. ${activeModule.shortTitle}`
                 : 'Centro de Conhecimento Técnico'}
             </span>
@@ -125,7 +129,7 @@ export function Header({
                   onSearchQueryChange(e.target.value);
                   setDropdownOpen(true);
                 }}
-                placeholder="Pesquisar conceitos, tecnologias, SQL, Kafka..."
+                placeholder="Pesquisar Kafka, Veeam, AI Security, OWASP LLM, STAR..."
                 className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:bg-slate-950"
               />
               {searchQuery ? (
@@ -172,7 +176,13 @@ export function Header({
                               {res.chapterTitle}
                             </span>
                             <span className="shrink-0 font-mono text-[11px] text-blue-700 dark:text-blue-400">
-                              Mód. {res.moduleNumber}
+                              {res.area === 'competencies'
+                                ? res.targetType === 'competency'
+                                  ? `Comp. ${res.chapterNumber}`
+                                  : 'Competências'
+                                : res.area === 'ai-cyber'
+                                ? `AI Sec · ${res.chapterNumber}`
+                                : `Mód. ${res.moduleNumber}`}
                             </span>
                           </div>
                           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">

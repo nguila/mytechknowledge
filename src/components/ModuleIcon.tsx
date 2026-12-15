@@ -1,8 +1,12 @@
 import {
+  Award,
   BarChart3,
   BookOpen,
+  Bot,
   Box,
+  BrainCircuit,
   Code2,
+  Compass,
   Database,
   GitBranch,
   HardDrive,
@@ -10,9 +14,13 @@ import {
   LifeBuoy,
   Network,
   Radio,
+  SearchCheck,
   Server,
+  ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Terminal,
+  Users,
   Workflow,
   Zap,
 } from 'lucide-react';
@@ -54,6 +62,22 @@ export function ModuleIcon({ name, className = 'w-5 h-5' }: ModuleIconProps) {
       return <ShieldCheck className={className} aria-hidden="true" />;
     case 'LifeBuoy':
       return <LifeBuoy className={className} aria-hidden="true" />;
+    case 'Users':
+      return <Users className={className} aria-hidden="true" />;
+    case 'Sparkles':
+      return <Sparkles className={className} aria-hidden="true" />;
+    case 'SearchCheck':
+      return <SearchCheck className={className} aria-hidden="true" />;
+    case 'ShieldAlert':
+      return <ShieldAlert className={className} aria-hidden="true" />;
+    case 'Award':
+      return <Award className={className} aria-hidden="true" />;
+    case 'Compass':
+      return <Compass className={className} aria-hidden="true" />;
+    case 'Bot':
+      return <Bot className={className} aria-hidden="true" />;
+    case 'BrainCircuit':
+      return <BrainCircuit className={className} aria-hidden="true" />;
     default:
       return <BookOpen className={className} aria-hidden="true" />;
   }
