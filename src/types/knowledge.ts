@@ -93,7 +93,11 @@ export type DiagramId =
   | 'competencies-differentiation'
   | 'ai-secops-pipeline'
   | 'llm-owasp-guardrails'
-  | 'ai-threat-defense-overview';
+  | 'ai-threat-defense-overview'
+  | 'soc-incident-lifecycle'
+  | 'isms-iso27001-pdca'
+  | 'microsoft-hybrid-sec-arch'
+  | 'm365-defender-entra-intune';
 
 export interface ChapterContent {
   id: string;

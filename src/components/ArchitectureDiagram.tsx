@@ -154,6 +154,22 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Visão Estratégica: Fluxo de Ameaças (8 Etapas) vs. Camadas de Defesa em Profundidade',
     caption: 'Mapeamento ponta-a-ponta entre a cadeia de ataque (Threat Injection ao Feedback Loop) e as três camadas de defesa IA (Identify & Prevent, Detect & Analyze, Respond & Adapt).',
   },
+  'soc-incident-lifecycle': {
+    title: 'Ciclo de Vida de Resposta a Incidentes (NIST SP 800-61 / ISO 27035)',
+    caption: 'Fluxo contínuo desde Preparação e Monitorização SIEM até Contenção, Erradicação, Recuperação e retroalimentação de medidas preventivas.',
+  },
+  'isms-iso27001-pdca': {
+    title: 'Sistema de Gestão de Segurança da Informação (SGSI) · ISO/IEC 27001:2022',
+    caption: 'Modelo de melhoria contínua PDCA articulando Contexto e Riscos (Plan), Controlos Anexo A (Do), Auditorias e KPIs (Check) e Ações Corretivas (Act).',
+  },
+  'microsoft-hybrid-sec-arch': {
+    title: 'Arquitetura Híbrida de Segurança Microsoft, Cloud, SIEM e Recuperação',
+    caption: 'Integração entre AD Tiering & Entra ID (Conditional Access/PIM), Hardening de Endpoints/Redes, Microsoft Sentinel (SIEM/KQL) e Backup Imutável.',
+  },
+  'm365-defender-entra-intune': {
+    title: 'Ecossistema Integrado Microsoft Security: Entra ID, Intune, Defender XDR & Azure',
+    caption: 'Avaliação contínua de risco de identidade (Entra ID) e conformidade do dispositivo (Intune) alimentando M365/Azure, correlação Defender XDR e evidências ISO 27001.',
+  },
 };
 
 function BoxNode({
@@ -1294,6 +1310,132 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={282} y1={80} x2={330} y2={62} label="Bloqueio" />
           <Arrow x1={282} y1={162} x2={330} y2={156} label="Deteção" />
           <Arrow x1={282} y1={246} x2={330} y2={246} label="Contenção" />
+        </svg>
+      );
+
+    case 'soc-incident-lifecycle':
+      return (
+        <svg viewBox="0 0 760 220" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={14} y={18} w={162} h={146} label="1. PREPARAÇÃO" />
+          <BoxNode x={26} y={48} w={138} h={46} title="Políticas & Playbooks" sub="CMDB · Contactos · Runbooks" variant="neutral" />
+          <BoxNode x={26} y={104} w={138} h={46} title="Hardening & Logs" sub="EDR · SIEM · IAM · Backup" variant="muted" />
+
+          <GroupBox x={196} y={18} w={174} h={146} label="2. DETEÇÃO & ANÁLISE" />
+          <BoxNode x={208} y={48} w={150} h={46} title="Monitorização SIEM" sub="Alertas · Correlação · CTI" variant="accent" />
+          <BoxNode x={208} y={104} w={150} h={46} title="Triagem & Severidade" sub="Âmbito · IoCs · Falso Positivo" variant="primary" />
+
+          <GroupBox x={390} y={18} w={180} h={146} label="3. CONTENÇÃO & ERRADICAÇÃO" />
+          <BoxNode x={402} y={48} w={156} h={46} title="Contenção Rápida" sub="Isolar Host · Bloquear Conta" variant="primary" />
+          <BoxNode x={402} y={104} w={156} h={46} title="Erradicação & Patch" sub="Remover Malware · Credenciais" variant="accent" />
+
+          <GroupBox x={590} y={18} w={156} h={146} label="4. RECUPERAÇÃO" />
+          <BoxNode x={602} y={48} w={132} h={46} title="Restauro Limpo" sub="Clean Room · Validação" variant="neutral" />
+          <BoxNode x={602} y={104} w={132} h={46} title="Monitorização Extra" sub="Watchlist Pós-Incidente" variant="muted" />
+
+          <BoxNode x={14} y={176} w={732} h={34} title="Lições Aprendidas & CAPA: Post-Mortem Blameless → Novas Regras SIEM, Controlos Preventivos e Formação" variant="accent" />
+
+          <Arrow x1={164} y1={72} x2={206} y2={72} />
+          <Arrow x1={358} y1={126} x2={400} y2={72} label="Escala" />
+          <Arrow x1={558} y1={126} x2={600} y2={72} label="Limpo" />
+          <Arrow x1={668} y1={150} x2={668} y2={174} dashed />
+          <Arrow x1={95} y1={174} x2={95} y2={150} label="Melhora" dashed />
+        </svg>
+      );
+
+    case 'isms-iso27001-pdca':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={354} h={94} label="PLAN · PLANEAMENTO (CLÁUSULAS 4 A 6)" />
+          <BoxNode x={30} y={44} w={158} h={52} title="Contexto & Partes" sub="Âmbito SGSI · Requisitos" variant="neutral" />
+          <BoxNode x={200} y={44} w={156} h={52} title="Gestão de Riscos" sub="SoA · Plano Tratamento" variant="primary" />
+
+          <GroupBox x={390} y={16} w={354} h={94} label="DO · IMPLEMENTAÇÃO (CLÁUSULAS 7 E 8 + ANEXO A)" />
+          <BoxNode x={404} y={44} w={158} h={52} title="Controlos Anexo A" sub="Org · Pessoas · Físicos · Tech" variant="accent" />
+          <BoxNode x={574} y={44} w={156} h={52} title="Políticas & Formação" sub="Operação · TPRM · Projetos" variant="neutral" />
+
+          <GroupBox x={390} y={128} w={354} h={92} label="CHECK · AVALIAÇÃO (CLÁUSULA 9)" />
+          <BoxNode x={404} y={156} w={158} h={50} title="Métricas & Controlos" sub="KPI / KRI · Testes Eficácia" variant="neutral" />
+          <BoxNode x={574} y={156} w={156} h={50} title="Auditorias & Revisão" sub="Auditoria Interna · Evidências" variant="primary" />
+
+          <GroupBox x={16} y={128} w={354} h={92} label="ACT · MELHORIA CONTÍNUA (CLÁUSULA 10)" />
+          <BoxNode x={30} y={156} w={158} h={50} title="Não-Conformidades" sub="Análise Causa Raiz" variant="accent" />
+          <BoxNode x={200} y={156} w={156} h={50} title="Ações Corretivas" sub="Evolução Contínua SGSI" variant="muted" />
+
+          <Arrow x1={370} y1={63} x2={388} y2={63} />
+          <Arrow x1={567} y1={110} x2={567} y2={126} />
+          <Arrow x1={388} y1={174} x2={370} y2={174} />
+          <Arrow x1={193} y1={126} x2={193} y2={110} />
+        </svg>
+      );
+
+    case 'microsoft-hybrid-sec-arch':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={196} label="IDENTIDADE & CLOUD (IAM)" />
+          <BoxNode x={30} y={46} w={168} h={46} title="AD Tiering + LAPS" sub="Tier 0/1/2 · gMSA" variant="neutral" />
+          <BoxNode x={30} y={102} w={168} h={46} title="Entra ID & PIM" sub="Conditional Access · FIDO2" variant="primary" />
+          <BoxNode x={30} y={158} w={168} h={42} title="Defender for Cloud" sub="CSPM · Azure Policy" variant="muted" />
+
+          <GroupBox x={232} y={16} w={218} h={196} label="ATIVOS, HARDENING & REDE" />
+          <BoxNode x={246} y={46} w={190} h={46} title="Endpoints & Servidores" sub="GPO / Intune · CIS Baseline" variant="neutral" />
+          <BoxNode x={246} y={102} w={190} h={46} title="Equipamentos de Rede" sub="NGFW · 802.1X · SNMPv3/SSH" variant="accent" />
+          <BoxNode x={246} y={158} w={190} h={42} title="Defender XDR + Sysmon" sub="Telemetria & TVM Vulns" variant="primary" />
+
+          <GroupBox x={470} y={16} w={274} h={196} label="SIEM, RESPOSTA & RECUPERAÇÃO" />
+          <BoxNode x={484} y={46} w={246} h={46} title="SIEM (Sentinel / KQL)" sub="Correlação · Hunt · Alertas" variant="primary" />
+          <BoxNode x={484} y={102} w={246} h={46} title="Resposta & SOAR" sub="Isolar Host · Revogar Sessões" variant="accent" />
+          <BoxNode x={484} y={158} w={246} h={42} title="SGSI ISO 27001 & Backup Imutável" sub="Evidências · AD Forest / Clean Room" variant="neutral" />
+
+          <Arrow x1={198} y1={125} x2={244} y2={69} label="Acesso" />
+          <Arrow x1={436} y1={179} x2={482} y2={69} label="Logs" />
+          <Arrow x1={607} y1={92} x2={607} y2={100} />
+          <Arrow x1={607} y1={148} x2={607} y2={156} dashed />
+        </svg>
+      );
+
+    case 'm365-defender-entra-intune':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={196} label="DECISÃO ZERO TRUST" />
+          <BoxNode x={30} y={46} w={168} h={48} title="Entra ID Protection" sub="User & Sign-in Risk · PIM" variant="primary" />
+          <BoxNode x={30} y={104} w={168} h={48} title="Microsoft Intune" sub="Compliance MDM · MAM" variant="accent" />
+          <BoxNode x={30} y={162} w={168} h={38} title="Conditional Access" sub="Gate Tempo Real" variant="neutral" />
+
+          <GroupBox x={232} y={16} w={252} h={196} label="MICROSOFT DEFENDER XDR & CLOUD" />
+          <BoxNode x={246} y={46} w={108} h={52} title="MDE (Endpoint)" sub="EDR · TVM · ASR" variant="neutral" />
+          <BoxNode x={362} y={46} w={108} h={52} title="MDO (Office 365)" sub="Anti-Phish · Links" variant="neutral" />
+          <BoxNode x={246} y={108} w={108} h={48} title="MDI (Identity)" sub="AD On-Prem Signals" variant="muted" />
+          <BoxNode x={362} y={108} w={108} h={48} title="MDA (Cloud Apps)" sub="Shadow IT · OAuth" variant="muted" />
+          <BoxNode x={246} y={164} w={224} h={36} title="Defender for Cloud (Azure CSPM)" variant="primary" />
+
+          <GroupBox x={504} y={16} w={240} h={196} label="ANÁLISE, TESTES & AUDITORIA" />
+          <BoxNode x={518} y={46} w={212} h={48} title="Sentinel & Purview" sub="KQL Hunting · Audit Log" variant="primary" />
+          <BoxNode x={518} y={104} w={212} h={48} title="Pentests, BAS & TVM" sub="Validação Contínua Falhas" variant="accent" />
+          <BoxNode x={518} y={162} w={212} h={38} title="TPRM & Auditoria ISO 27001" sub="Fornecedores · Evidências" variant="neutral" />
+
+          <Arrow x1={198} y1={180} x2={244} y2={72} label="Allow" />
+          <Arrow x1={470} y1={72} x2={516} y2={70} label="XDR" />
+          <Arrow x1={624} y1={152} x2={624} y2={160} dashed />
         </svg>
       );
   }

@@ -5,6 +5,7 @@ import {
   Bot,
   Box,
   BrainCircuit,
+  Cloud,
   Code2,
   Compass,
   Database,
@@ -12,6 +13,7 @@ import {
   HardDrive,
   Layers,
   LifeBuoy,
+  Lock,
   Network,
   Radio,
   SearchCheck,
@@ -78,6 +80,10 @@ export function ModuleIcon({ name, className = 'w-5 h-5' }: ModuleIconProps) {
       return <Bot className={className} aria-hidden="true" />;
     case 'BrainCircuit':
       return <BrainCircuit className={className} aria-hidden="true" />;
+    case 'Lock':
+      return <Lock className={className} aria-hidden="true" />;
+    case 'Cloud':
+      return <Cloud className={className} aria-hidden="true" />;
     default:
       return <BookOpen className={className} aria-hidden="true" />;
   }

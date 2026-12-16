@@ -14,6 +14,9 @@ import { module12 } from './modules/module12';
 import { module13 } from './modules/module13';
 import { module14 } from './modules/module14';
 import { module15 } from './modules/module15';
+import { module16 } from './modules/module16';
+import { module17 } from './modules/module17';
+import { module18 } from './modules/module18';
 import { ChapterEnrichmentMap } from './enrichments/types';
 import { enrichM01_03 } from './enrichments/enrichM01_03';
 import { enrichM04_06 } from './enrichments/enrichM04_06';
@@ -71,6 +74,9 @@ const RAW_MODULES: ModuleData[] = [
   module13,
   module14,
   module15,
+  module16,
+  module17,
+  module18,
 ];
 
 export const MODULES: ModuleData[] = RAW_MODULES.map(enrichModule);
