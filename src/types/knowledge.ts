@@ -139,18 +139,35 @@ export interface ModuleSetupStep {
   phase: ModuleSetupPhase;
   appName: string;
   title: string;
+  whatIsIt: string;
   description: string;
   prerequisites?: string[];
   code: CodeExample;
+  howToRun: string[];
+  expectedOutput: string;
   verificationCriteria: string[];
+}
+
+export interface LocalPracticeExample {
+  id: string;
+  title: string;
+  difficulty: 'Iniciante' | 'Intermédio';
+  estimatedTime: string;
+  whatIsIt: string;
+  requirements: string;
+  code: CodeExample;
+  howToRun: string[];
+  expectedOutput: string;
 }
 
 export interface ModuleSetupGuide {
   title: string;
   summary: string;
+  overviewExplanation: string;
   applications: string[];
   environmentNotes: string;
   steps: ModuleSetupStep[];
+  localExamples: LocalPracticeExample[];
 }
 
 export interface ModuleData extends ModuleMetadata {

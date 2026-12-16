@@ -6,7 +6,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Info,
+  Laptop,
+  Play,
   Terminal,
 } from 'lucide-react';
 import { ModuleData, ModuleSetupPhase } from '../types/knowledge';
@@ -324,7 +327,7 @@ export function ModuleOverviewView({
 
       {/* Conteúdo do Separador 2: Instalação, Configuração e Testes */}
       {activeTab === 'setup' && setupGuide && (
-        <section role="tabpanel" className="mt-7 space-y-6">
+        <section role="tabpanel" className="mt-7 space-y-8">
           <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -340,6 +343,17 @@ export function ModuleOverviewView({
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {setupGuide.summary}
             </p>
+
+            {/* Explicação: Do que se trata */}
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                <BookOpen className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                <span>Do que se trata este laboratório</span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {setupGuide.overviewExplanation}
+              </p>
+            </div>
 
             {/* Aplicações abrangidas */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -366,8 +380,17 @@ export function ModuleOverviewView({
             </div>
           </div>
 
-          {/* Etapas Sequenciais (Instalar -> Configurar -> Testar) */}
+          {/* Parte 1: Etapas Sequenciais (Instalar -> Configurar -> Testar) */}
           <div className="space-y-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                Guia Passo a Passo: Instalar, Configurar e Testar
+              </h3>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {setupGuide.steps.length} etapas com execução e saída esperada
+              </span>
+            </div>
+
             {setupGuide.steps.map((step, idx) => {
               const pStyle = PHASE_STYLES[step.phase];
               return (
@@ -388,15 +411,25 @@ export function ModuleOverviewView({
                     </span>
                   </div>
 
-                  <h3 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  <h4 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
                     {step.title}
-                  </h3>
+                  </h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {step.description}
                   </p>
 
+                  {/* Do que se trata */}
+                  <div className="mt-4 rounded-lg border border-slate-200/90 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/35">
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      Do que se trata esta etapa
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {step.whatIsIt}
+                    </p>
+                  </div>
+
                   {step.prerequisites && step.prerequisites.length > 0 && (
-                    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
                       <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                         Pré-requisitos
                       </div>
@@ -420,6 +453,35 @@ export function ModuleOverviewView({
                     />
                   </div>
 
+                  {/* Como executar os comandos */}
+                  <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Como executar os comandos</span>
+                    </div>
+                    <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {step.howToRun.map((cmdStep, hIdx) => (
+                        <li key={hIdx} className="flex items-start gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                            {hIdx + 1}.
+                          </span>
+                          <span>{cmdStep}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  {/* Resultado esperado */}
+                  <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                      <Terminal className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <span>Resultado esperado no terminal</span>
+                    </div>
+                    <pre className="overflow-x-auto bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-emerald-300">
+                      <code>{step.expectedOutput}</code>
+                    </pre>
+                  </div>
+
                   <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
                     <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                       Critérios de Validação
@@ -440,6 +502,100 @@ export function ModuleOverviewView({
               );
             })}
           </div>
+
+          {/* Parte 2: Exemplos Práticos Simples para Executar Localmente */}
+          {setupGuide.localExamples.length > 0 && (
+            <div className="space-y-5 border-t border-slate-200 pt-8 dark:border-slate-800">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Laptop className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                  <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    Exemplos Práticos Simples para Executar Localmente
+                  </h3>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Exercícios autónomos e rápidos no seu computador
+                </span>
+              </div>
+
+              <div className="space-y-6">
+                {setupGuide.localExamples.map((ex, eIdx) => (
+                  <article
+                    key={ex.id}
+                    className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                      <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono font-semibold text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300">
+                        Exemplo Local 0{eIdx + 1}
+                      </span>
+                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {ex.difficulty}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {ex.estimatedTime}
+                      </span>
+                    </div>
+
+                    <h4 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                      {ex.title}
+                    </h4>
+
+                    <div className="mt-3 rounded-lg border border-slate-200/90 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/35">
+                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        Do que se trata este exemplo
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {ex.whatIsIt}
+                      </p>
+                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                          Precisa apenas de:{' '}
+                        </strong>
+                        {ex.requirements}
+                      </p>
+                    </div>
+
+                    <div className="mt-4">
+                      <CodeBlock
+                        title={ex.code.title}
+                        language={ex.code.language}
+                        code={ex.code.code}
+                        explanation={ex.code.explanation}
+                      />
+                    </div>
+
+                    <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Como executar passo a passo</span>
+                      </div>
+                      <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                        {ex.howToRun.map((cmdStep, hIdx) => (
+                          <li key={hIdx} className="flex items-start gap-2">
+                            <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                              {hIdx + 1}.
+                            </span>
+                            <span>{cmdStep}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                        <Terminal className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>Resultado esperado</span>
+                      </div>
+                      <pre className="overflow-x-auto bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-emerald-300">
+                        <code>{ex.expectedOutput}</code>
+                      </pre>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>
