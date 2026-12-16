@@ -1,6 +1,9 @@
 import { ModuleData } from '../types/knowledge';
+import { enrichModernCallouts } from './enrichments/enrichModernCallouts';
+import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
+import { ALL_MODULE_PROJECTS } from './projects';
 
-export const AI_CYBERSECURITY_MODULE: ModuleData = {
+const RAW_AI_CYBERSECURITY_MODULE: ModuleData = {
   id: 'ai-ciberseguranca',
   number: 'AI',
   slug: 'ai-ciberseguranca',
@@ -1522,4 +1525,18 @@ for ip, user, status in auth_logs:
       },
     ],
   },
+  modernPractice: MODERN_PRACTICE_BY_MODULE['ai-ciberseguranca'],
+  projects: ALL_MODULE_PROJECTS['ai-ciberseguranca'],
+};
+
+export const AI_CYBERSECURITY_MODULE: ModuleData = {
+  ...RAW_AI_CYBERSECURITY_MODULE,
+  chapters: RAW_AI_CYBERSECURITY_MODULE.chapters.map((ch) => {
+    const extraCallouts = enrichModernCallouts[ch.id]?.callouts ?? [];
+    if (extraCallouts.length === 0) return ch;
+    return {
+      ...ch,
+      callouts: [...(ch.callouts ?? []), ...extraCallouts],
+    };
+  }),
 };

@@ -12,17 +12,17 @@ import { StarMethodologyView } from './components/StarMethodologyView';
 import { MODULE_MAP } from './data';
 import { AI_CYBERSECURITY_MODULE } from './data/aiCybersecurity';
 import { COMPETENCY_MAP } from './data/competencies';
-import { SearchResult } from './types/knowledge';
+import { ModuleTab, SearchResult } from './types/knowledge';
 
 type ViewMode =
   | { type: 'dashboard' }
-  | { type: 'module'; moduleId: string; tab?: 'chapters' | 'setup' }
+  | { type: 'module'; moduleId: string; tab?: ModuleTab }
   | { type: 'chapter'; moduleId: string; chapterId: string; subtopicId?: string }
   | { type: 'competencies-overview' }
   | { type: 'competency'; competencyId: string; sectionId?: string }
   | { type: 'competency-star' }
   | { type: 'competency-diff' }
-  | { type: 'ai-cyber'; tab?: 'chapters' | 'setup' }
+  | { type: 'ai-cyber'; tab?: ModuleTab }
   | { type: 'ai-cyber-chapter'; chapterId: string; subtopicId?: string }
   | { type: 'search'; query: string };
 
@@ -43,6 +43,7 @@ function parseHash(): ViewMode {
 
   if (modId === 'ai-ciberseguranca') {
     if (subId === 'setup') return { type: 'ai-cyber', tab: 'setup' };
+    if (subId === 'projects') return { type: 'ai-cyber', tab: 'projects' };
     if (subId && AI_CYBERSECURITY_MODULE.chapters.some((c) => c.id === subId)) {
       return { type: 'ai-cyber-chapter', chapterId: subId };
     }
@@ -53,6 +54,9 @@ function parseHash(): ViewMode {
   if (!mod) return { type: 'dashboard' };
   if (subId === 'setup') {
     return { type: 'module', moduleId: mod.id, tab: 'setup' };
+  }
+  if (subId === 'projects') {
+    return { type: 'module', moduleId: mod.id, tab: 'projects' };
   }
   if (subId && mod.chapters.some((c) => c.id === subId)) {
     return { type: 'chapter', moduleId: mod.id, chapterId: subId };
@@ -143,8 +147,13 @@ export default function App() {
     setView({ type: 'dashboard' });
   };
 
-  const navigateModule = (moduleId: string, tab: 'chapters' | 'setup' = 'chapters') => {
-    window.location.hash = tab === 'setup' ? `#/${moduleId}/setup` : `#/${moduleId}`;
+  const navigateModule = (moduleId: string, tab: ModuleTab = 'chapters') => {
+    window.location.hash =
+      tab === 'setup'
+        ? `#/${moduleId}/setup`
+        : tab === 'projects'
+        ? `#/${moduleId}/projects`
+        : `#/${moduleId}`;
     setView({ type: 'module', moduleId, tab });
   };
 
@@ -173,9 +182,13 @@ export default function App() {
     setView({ type: 'competency-diff' });
   };
 
-  const navigateAiCyber = (tab: 'chapters' | 'setup' = 'chapters') => {
+  const navigateAiCyber = (tab: ModuleTab = 'chapters') => {
     window.location.hash =
-      tab === 'setup' ? '#/ai-ciberseguranca/setup' : '#/ai-ciberseguranca';
+      tab === 'setup'
+        ? '#/ai-ciberseguranca/setup'
+        : tab === 'projects'
+        ? '#/ai-ciberseguranca/projects'
+        : '#/ai-ciberseguranca';
     setView({ type: 'ai-cyber', tab });
   };
 
@@ -192,6 +205,14 @@ export default function App() {
         navigateDifferentiation();
       } else {
         navigateCompetency(res.chapterId, res.subtopicId);
+      }
+      return;
+    }
+    if (res.targetType === 'module-projects') {
+      if (res.area === 'ai-cyber') {
+        navigateAiCyber('projects');
+      } else {
+        navigateModule(res.moduleId, 'projects');
       }
       return;
     }

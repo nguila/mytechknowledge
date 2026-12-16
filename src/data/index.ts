@@ -26,6 +26,9 @@ import { enrichM13_15 } from './enrichments/enrichM13_15';
 import { enrichM16 } from './enrichments/enrichM16';
 import { enrichM17 } from './enrichments/enrichM17';
 import { enrichM18 } from './enrichments/enrichM18';
+import { enrichModernCallouts } from './enrichments/enrichModernCallouts';
+import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
+import { ALL_MODULE_PROJECTS } from './projects';
 import { setupGuides01_08 } from './setup/setupGuides01_08';
 import { setupGuides09_15 } from './setup/setupGuides09_15';
 
@@ -49,20 +52,27 @@ function enrichModule(mod: ModuleData): ModuleData {
   return {
     ...mod,
     setupGuide: ALL_SETUP_GUIDES[mod.id],
+    modernPractice: MODERN_PRACTICE_BY_MODULE[mod.id] ?? mod.modernPractice,
+    projects: ALL_MODULE_PROJECTS[mod.id] ?? mod.projects,
     chapters: mod.chapters.map((ch) => {
       const extra = ALL_ENRICHMENTS[ch.id];
-      if (!extra) return ch;
+      const modernCallouts = enrichModernCallouts[ch.id]?.callouts ?? [];
+      const mergedCallouts = [
+        ...(ch.callouts ?? []),
+        ...(extra?.callouts ?? []),
+        ...modernCallouts,
+      ];
+
+      if (!extra && modernCallouts.length === 0) return ch;
       return {
         ...ch,
-        architecture: extra.diagramId
+        architecture: extra?.diagramId
           ? { ...ch.architecture, diagramId: extra.diagramId }
           : ch.architecture,
-        technicalDetails: [...ch.technicalDetails, ...extra.extraSubtopics],
-        codeExamples: [...ch.codeExamples, ...extra.extraCodeExamples],
-        comparisonTable: extra.comparisonTable ?? ch.comparisonTable,
-        callouts: extra.callouts
-          ? [...(ch.callouts ?? []), ...extra.callouts]
-          : ch.callouts,
+        technicalDetails: extra ? [...ch.technicalDetails, ...extra.extraSubtopics] : ch.technicalDetails,
+        codeExamples: extra ? [...ch.codeExamples, ...extra.extraCodeExamples] : ch.codeExamples,
+        comparisonTable: extra?.comparisonTable ?? ch.comparisonTable,
+        callouts: mergedCallouts.length > 0 ? mergedCallouts : ch.callouts,
       };
     }),
   };

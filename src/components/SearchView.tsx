@@ -17,6 +17,7 @@ const MATCH_TYPE_LABEL: Record<SearchResult['matchType'], string> = {
   code: 'Código e configuração',
   competency: 'Competência comportamental',
   methodology: 'Metodologia / Comparação',
+  project: 'Projeto Prático',
 };
 
 export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchViewProps) {

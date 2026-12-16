@@ -177,9 +177,34 @@ export interface ModuleSetupGuide {
   localExamples: LocalPracticeExample[];
 }
 
+export type ModuleTab = 'chapters' | 'setup' | 'projects';
+
+export type ProjectLevel = 'Iniciante' | 'Intermédio' | 'Avançado';
+
+export interface ModuleProject {
+  id: string;
+  level: ProjectLevel;
+  title: string;
+  estimatedTime: string;
+  problemStatement: string;
+  architectureFlow: string[];
+  techStack: string[];
+  deliverables: string[];
+  starterBlueprint: CodeExample;
+  bonusChallenge: string;
+}
+
+export interface ModernPracticeSummary {
+  dayToDayContext: string;
+  modernTrends: string[];
+  commonPitfalls: string[];
+}
+
 export interface ModuleData extends ModuleMetadata {
   chapters: ChapterContent[];
   setupGuide?: ModuleSetupGuide;
+  modernPractice?: ModernPracticeSummary;
+  projects?: ModuleProject[];
 }
 
 export interface CompetencyBehavior {
@@ -293,7 +318,7 @@ export interface CompetencyDifferentiationData {
 
 export interface SearchResult {
   area?: 'tech' | 'competencies' | 'ai-cyber';
-  targetType?: 'chapter' | 'competency' | 'competency-star' | 'competency-diff' | 'ai-chapter';
+  targetType?: 'chapter' | 'competency' | 'competency-star' | 'competency-diff' | 'ai-chapter' | 'module-projects';
   moduleId: string;
   moduleNumber: string;
   moduleTitle: string;
@@ -303,5 +328,5 @@ export interface SearchResult {
   subtopicId?: string;
   subtopicTitle?: string;
   excerpt: string;
-  matchType: 'module' | 'chapter' | 'subtopic' | 'content' | 'code' | 'competency' | 'methodology';
+  matchType: 'module' | 'chapter' | 'subtopic' | 'content' | 'code' | 'competency' | 'methodology' | 'project';
 }

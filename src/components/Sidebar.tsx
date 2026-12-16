@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Award, BrainCircuit, ChevronDown, ChevronRight, Compass, Layers, LayoutDashboard, Terminal, X } from 'lucide-react';
+import { Award, BrainCircuit, ChevronDown, ChevronRight, Compass, FolderKanban, Layers, LayoutDashboard, Terminal, X } from 'lucide-react';
 import { MODULES } from '../data';
 import { AI_CYBERSECURITY_MODULE } from '../data/aiCybersecurity';
 import { COMPETENCIES } from '../data/competencies';
+import { ModuleTab } from '../types/knowledge';
 import { ModuleIcon } from './ModuleIcon';
 
 export type CompetencyNavSection =
@@ -14,20 +15,20 @@ export type CompetencyNavSection =
 
 interface SidebarProps {
   activeModuleId: string | null;
-  activeModuleTab?: 'chapters' | 'setup';
+  activeModuleTab?: ModuleTab;
   activeChapterId: string | null;
   activeCompetencySection?: CompetencyNavSection;
   activeAiCyber?: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onSelectDashboard: () => void;
-  onSelectModule: (moduleId: string, tab?: 'chapters' | 'setup') => void;
+  onSelectModule: (moduleId: string, tab?: ModuleTab) => void;
   onSelectChapter: (moduleId: string, chapterId: string, subtopicId?: string) => void;
   onSelectCompetenciesOverview: () => void;
   onSelectCompetency: (competencyId: string) => void;
   onSelectStarMethodology: () => void;
   onSelectDifferentiation: () => void;
-  onSelectAiCyber: (tab?: 'chapters' | 'setup') => void;
+  onSelectAiCyber: (tab?: ModuleTab) => void;
   onSelectAiCyberChapter: (chapterId: string, subtopicId?: string) => void;
 }
 
@@ -195,6 +196,25 @@ export function Sidebar({
                         >
                           <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>Instalar, Configurar e Testar</span>
+                        </button>
+                      </li>
+                    )}
+                    {mod.projects && mod.projects.length > 0 && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectModule(mod.id, 'projects');
+                            onCloseMobile();
+                          }}
+                          className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                            isModuleActive && activeModuleTab === 'projects'
+                              ? 'bg-emerald-50 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'text-emerald-700 hover:bg-emerald-50/70 dark:text-emerald-400 dark:hover:bg-emerald-950/30'
+                          }`}
+                        >
+                          <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Projetos Práticos</span>
                         </button>
                       </li>
                     )}
@@ -411,7 +431,7 @@ export function Sidebar({
                 onCloseMobile();
               }}
               className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium transition-colors ${
-                activeAiCyber && !activeChapterId && activeModuleTab !== 'setup'
+                activeAiCyber && !activeChapterId && activeModuleTab !== 'setup' && activeModuleTab !== 'projects'
                   ? 'bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
                   : activeAiCyber
                   ? 'text-blue-700 dark:text-blue-400'
@@ -441,6 +461,25 @@ export function Sidebar({
                   >
                     <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Instalar, Configurar e Testar</span>
+                  </button>
+                </li>
+              )}
+              {AI_CYBERSECURITY_MODULE.projects && AI_CYBERSECURITY_MODULE.projects.length > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectAiCyber('projects');
+                      onCloseMobile();
+                    }}
+                    className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                      activeAiCyber && activeModuleTab === 'projects'
+                        ? 'bg-emerald-50 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'text-emerald-700 hover:bg-emerald-50/70 dark:text-emerald-400 dark:hover:bg-emerald-950/30'
+                    }`}
+                  >
+                    <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Projetos Práticos</span>
                   </button>
                 </li>
               )}

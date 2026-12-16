@@ -167,6 +167,38 @@ export function searchKnowledge(rawQuery: string, limit = 30): SearchResult[] {
         });
       }
     }
+
+    if (mod.projects && mod.projects.length > 0) {
+      for (const proj of mod.projects) {
+        const projText = `${proj.title} ${proj.level} ${proj.problemStatement} ${proj.techStack.join(' ')} ${proj.deliverables.join(' ')} ${proj.starterBlueprint.title}`;
+        const pNorm = normalizeText(projText);
+        let pScore = 0;
+        if (normalizeText(proj.title).includes(queryNorm)) {
+          pScore += 105;
+        } else if (pNorm.includes(queryNorm)) {
+          pScore += 62;
+        } else if (tokens.every((t) => pNorm.includes(t))) {
+          pScore += 38;
+        }
+        if (pScore > 0) {
+          scored.push({
+            score: pScore,
+            result: {
+              area: isAiCyber ? 'ai-cyber' : 'tech',
+              targetType: 'module-projects',
+              moduleId: mod.id,
+              moduleNumber: mod.number,
+              moduleTitle: mod.shortTitle,
+              chapterId: proj.id,
+              chapterNumber: proj.level,
+              chapterTitle: `Projeto (${proj.level}): ${proj.title}`,
+              excerpt: proj.problemStatement,
+              matchType: 'project',
+            },
+          });
+        }
+      }
+    }
   }
 
   // Search Competencies (Area 2)
