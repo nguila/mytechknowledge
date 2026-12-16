@@ -23,6 +23,9 @@ import { enrichM04_06 } from './enrichments/enrichM04_06';
 import { enrichM07_09 } from './enrichments/enrichM07_09';
 import { enrichM10_12 } from './enrichments/enrichM10_12';
 import { enrichM13_15 } from './enrichments/enrichM13_15';
+import { enrichM16 } from './enrichments/enrichM16';
+import { enrichM17 } from './enrichments/enrichM17';
+import { enrichM18 } from './enrichments/enrichM18';
 import { setupGuides01_08 } from './setup/setupGuides01_08';
 import { setupGuides09_15 } from './setup/setupGuides09_15';
 
@@ -32,6 +35,9 @@ const ALL_ENRICHMENTS: ChapterEnrichmentMap = {
   ...enrichM07_09,
   ...enrichM10_12,
   ...enrichM13_15,
+  ...enrichM16,
+  ...enrichM17,
+  ...enrichM18,
 };
 
 const ALL_SETUP_GUIDES = {
@@ -53,6 +59,10 @@ function enrichModule(mod: ModuleData): ModuleData {
           : ch.architecture,
         technicalDetails: [...ch.technicalDetails, ...extra.extraSubtopics],
         codeExamples: [...ch.codeExamples, ...extra.extraCodeExamples],
+        comparisonTable: extra.comparisonTable ?? ch.comparisonTable,
+        callouts: extra.callouts
+          ? [...(ch.callouts ?? []), ...extra.callouts]
+          : ch.callouts,
       };
     }),
   };

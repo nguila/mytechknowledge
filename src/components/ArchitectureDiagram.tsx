@@ -170,6 +170,18 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Ecossistema Integrado Microsoft Security: Entra ID, Intune, Defender XDR & Azure',
     caption: 'Avaliação contínua de risco de identidade (Entra ID) e conformidade do dispositivo (Intune) alimentando M365/Azure, correlação Defender XDR e evidências ISO 27001.',
   },
+  'entra-zero-trust-pim': {
+    title: 'Arquitetura Zero Trust de Identidades: AD Tiering, Entra ID Conditional Access & PIM',
+    caption: 'Separação estrita de privilégios On-Premises (Tier 0/1/2 + PAW) combinada com avaliação dinâmica de risco, dispositivos compatíveis Intune e elevação Just-In-Time (PIM).',
+  },
+  'vuln-tvm-pentest-cycle': {
+    title: 'Gestão Contínua de Vulnerabilidades (TVM) vs. Pentest & Breach and Attack Simulation',
+    caption: 'Descoberta contínua de CVEs priorizada por CISA KEV/EPSS, validação ofensiva (Pentest/BAS) e remediação automatizada via Intune/Patching com verificação em SLA.',
+  },
+  'bcdr-clean-room-recovery': {
+    title: 'Recuperação Resiliente Pós-Incidente: AD Forest Recovery, Backup Imutável & Clean Room',
+    caption: 'Fluxo isolado de recuperação pós-ransomware: análise forense, restauro de cópias imutáveis WORM em Clean Room validado por EDR antes de reconectar à produção.',
+  },
 };
 
 function BoxNode({
@@ -1436,6 +1448,91 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={198} y1={180} x2={244} y2={72} label="Allow" />
           <Arrow x1={470} y1={72} x2={516} y2={70} label="XDR" />
           <Arrow x1={624} y1={152} x2={624} y2={160} dashed />
+        </svg>
+      );
+
+    case 'entra-zero-trust-pim':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={200} h={196} label="SEPARAÇÃO ON-PREMISES (AD)" />
+          <BoxNode x={30} y={46} w={172} h={46} title="Tier 0 · Domain Admins" sub="DCs · Entra Connect · PKI" variant="accent" />
+          <BoxNode x={30} y={102} w={172} h={46} title="Tier 1 · Servidores & Apps" sub="gMSA · LAPS · Sem Tier 0" variant="neutral" />
+          <BoxNode x={30} y={158} w={172} h={42} title="Tier 2 · Estações & PAW" sub="Admin via PAW Dedicada" variant="muted" />
+
+          <GroupBox x={238} y={16} w={254} h={196} label="MOTOR ZERO TRUST (ENTRA ID)" />
+          <BoxNode x={252} y={46} w={226} h={46} title="Sinais: Utilizador + Dispositivo" sub="FIDO2 / MFA · Intune Compliant" variant="primary" />
+          <BoxNode x={252} y={102} w={226} h={46} title="Conditional Access + ID Risk" sub="Bloqueia Legacy Auth & AiTM" variant="primary" />
+          <BoxNode x={252} y={158} w={226} h={42} title="PIM Just-In-Time + Access Reviews" sub="Zero Global Admins Permanentes" variant="accent" />
+
+          <GroupBox x={514} y={16} w={230} h={196} label="RECURSOS & GOVERNANÇA" />
+          <BoxNode x={528} y={46} w={202} h={52} title="M365, Azure & SaaS SSO" sub="Sessões Revogáveis CAE" variant="neutral" />
+          <BoxNode x={528} y={110} w={202} h={46} title="Contas Break-Glass (2x)" sub="Excluídas CA · Cofre Físico" variant="muted" />
+          <BoxNode x={528} y={164} w={202} h={36} title="Logs Entradas & Auditoria ISO" variant="neutral" />
+
+          <Arrow x1={202} y1={69} x2={250} y2={69} label="Sync" />
+          <Arrow x1={478} y1={125} x2={526} y2={72} label="Token" />
+          <Arrow x1={478} y1={179} x2={526} y2={182} dashed />
+        </svg>
+      );
+
+    case 'vuln-tvm-pentest-cycle':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={192} label="1. DESCOBERTA & VALIDAÇÃO" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Defender TVM & Scanners" sub="Inventário Software · CVEs" variant="primary" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Pentests & AppSec (DAST)" sub="Lógica de Negócio & Auth" variant="accent" />
+          <BoxNode x={30} y={158} w={190} h={38} title="BAS & Purple Teaming" sub="Testa Deteções SIEM/XDR" variant="neutral" />
+
+          <GroupBox x={256} y={16} w={232} h={192} label="2. PRIORIZAÇÃO POR RISCO" />
+          <BoxNode x={270} y={48} w={204} h={52} title="CISA KEV + EPSS + Exposição" sub="Exploração Ativa vs. Interna" variant="primary" />
+          <BoxNode x={270} y={114} w={204} h={52} title="SLA por Criticidade (P0–P3)" sub="P0: 48h · P1: 7d · P2: 30d" variant="accent" />
+
+          <GroupBox x={510} y={16} w={234} h={192} label="3. REMEDIAÇÃO & RETESTE" />
+          <BoxNode x={524} y={46} w={206} h={46} title="Patching em Anéis (Intune)" sub="Pilot -> Fast -> Broad" variant="neutral" />
+          <BoxNode x={524} y={102} w={206} h={46} title="Compensação (WAF / ASR)" sub="Mitigação se Patch Bloqueado" variant="muted" />
+          <BoxNode x={524} y={158} w={206} h={38} title="Reteste & Evidência ISO A.8.8" sub="Fecho Auditado com Ticket" variant="primary" />
+
+          <Arrow x1={220} y1={69} x2={268} y2={69} />
+          <Arrow x1={220} y1={125} x2={268} y2={138} />
+          <Arrow x1={474} y1={74} x2={522} y2={69} label="SLA" />
+          <Arrow x1={474} y1={140} x2={522} y2={176} dashed />
+        </svg>
+      );
+
+    case 'bcdr-clean-room-recovery':
+      return (
+        <svg viewBox="0 0 760 225" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={192} label="1. CONTER & PRESERVAR" />
+          <BoxNode x={30} y={46} w={168} h={52} title="Isolamento Rede & IAM" sub="Cortar C2 · Reset KRBTGT x2" variant="accent" />
+          <BoxNode x={30} y={114} w={168} h={56} title="Repositório Imutável" sub="3-2-1-1-0 WORM / Air-Gap" variant="primary" />
+
+          <GroupBox x={234} y={16} w={270} h={192} label="2. CLEAN ROOM ISOLADO (SEM REDE PROD)" />
+          <BoxNode x={248} y={46} w={242} h={46} title="Restauro AD Forest + Core Infra" sub="DCs Limpos · Sem Persistência" variant="neutral" />
+          <BoxNode x={248} y={102} w={242} h={46} title="Scan Antimalware & Forense" sub="Validar Binários, Tarefas & GPOs" variant="primary" />
+          <BoxNode x={248} y={158} w={242} h={38} title="Teste Funcional & Integridade BD" sub="RPO / RTO Verificado" variant="neutral" />
+
+          <GroupBox x={526} y={16} w={218} h={192} label="3. REENTRADA SEGURA" />
+          <BoxNode x={540} y={48} w={190} h={54} title="Promover para Produção" sub="Monitorização Intensiva XDR" variant="primary" />
+          <BoxNode x={540} y={116} w={190} h={54} title="Pós-Incidente & Lições" sub="RCA · Plano Preventivo · BIA" variant="muted" />
+
+          <Arrow x1={198} y1={142} x2={246} y2={69} label="WORM" />
+          <Arrow x1={490} y1={125} x2={538} y2={75} label="Limpo" />
+          <Arrow x1={635} y1={102} x2={635} y2={114} dashed />
         </svg>
       );
   }

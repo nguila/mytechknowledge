@@ -186,6 +186,38 @@ for rule, ok in config.items():
         expectedOutput: `Hardening & Baseline Score: 80% (4/5 controlos conformes)
  [FALHA A.8.9] Corrigir configuração insegura: telnet_disabled`,
       },
+      {
+        id: 'mssec-local-eventid-kerberoast',
+        title: 'Detetor Local de Event IDs Windows 4769 (Kerberoasting) & 4624 Tipo 10 RDP (Python)',
+        difficulty: 'Intermédio',
+        estimatedTime: '~3 min',
+        whatIsIt:
+          'Analisa eventos simulados do Controlador de Domínio e Segurança Windows para detetar dois ataques críticos em redes Microsoft: pedidos de tickets TGS encriptados com RC4 legado (`TicketEncryptionType 0x17`, clássico de Kerberoasting) e sessões RDP (`LogonType 10`) fora de horas por utilizadores não autorizados.',
+        requirements: 'Apenas Python 3 padrão.',
+        code: {
+          title: 'win_eventid_hunter.py — Análise Local de Event IDs 4769 e 4624',
+          language: 'python',
+          code: `dc_events = [
+    {"id": 4769, "user": "carlos.vendas", "service": "MSSQLSvc/db01.corp.local", "enc": "0x17"},
+    {"id": 4769, "user": "svc_sql_gmsa$", "service": "HTTP/intranet.corp.local", "enc": "0x12"},
+    {"id": 4624, "user": "ana.rh",        "logon_type": 10, "src_ip": "10.20.4.55", "hour": 2},
+]
+
+for ev in dc_events:
+    if ev["id"] == 4769 and ev["enc"] == "0x17" and not ev["service"].startswith("krbtgt"):
+        print(f"[ALERTA T1558.003] Possivel Kerberoasting (RC4 0x17): user={ev['user']} -> spn={ev['service']}")
+    elif ev["id"] == 4624 and ev.get("logon_type") == 10 and ev.get("hour", 12) < 6:
+        print(f"[ALERTA T1021.001] RDP Noturno Suspeito (Tipo 10): user={ev['user']} ip={ev['src_ip']} hora={ev['hour']:02d}h")`,
+          explanation:
+            'Reproduz localmente a lógica exata de deteção no Sentinel/MDI sobre `SecurityEvent` para caçar Kerberoasting e movimento lateral RDP.',
+        },
+        howToRun: [
+          'Guarde como `win_eventid_hunter.py`.',
+          'Execute `python3 win_eventid_hunter.py`.',
+        ],
+        expectedOutput: `[ALERTA T1558.003] Possivel Kerberoasting (RC4 0x17): user=carlos.vendas -> spn=MSSQLSvc/db01.corp.local
+[ALERTA T1021.001] RDP Noturno Suspeito (Tipo 10): user=ana.rh ip=10.20.4.55 hora=02h`,
+      },
     ],
   },
 };

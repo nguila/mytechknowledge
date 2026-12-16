@@ -195,6 +195,46 @@ for v in vendors:
 2) Controlo Fornecedores (A.5.19):
    [RISCO ALTO] Fornecedor Faturação X: falta certificação ou DPA antes de aprovar!`,
       },
+      {
+        id: 'secgov-local-incident-timeline',
+        title: 'Reconstrutor Local de Timeline de Incidente & SLA MTTD/MTTC (Python)',
+        difficulty: 'Iniciante',
+        estimatedTime: '~2 min',
+        whatIsIt:
+          'Permite praticar a consolidação cronológica de eventos durante um incidente de segurança: ordena carimbos temporais UTC de phishing, SIEM e contenção, calcula automaticamente o MTTD (tempo até deteção) e o MTTC (tempo até contenção) e valida o cumprimento do SLA.',
+        requirements: 'Apenas Python 3 padrão.',
+        code: {
+          title: 'incident_timeline_sla.py — Métricas SOC & Evidência Pós-Incidente',
+          language: 'python',
+          code: `from datetime import datetime
+
+events = [
+    ("2026-12-16T09:00:00", "Abertura de anexo phishing no endpoint"),
+    ("2026-12-16T09:06:00", "Alerta SIEM/EDR gerado (PowerShell ofuscado)"),
+    ("2026-12-16T09:18:00", "Host isolado via EDR e sessões Entra ID revogadas"),
+]
+
+parsed = [(datetime.fromisoformat(t), desc) for t, desc in events]
+mttd = int((parsed[1][0] - parsed[0][0]).total_seconds() // 60)
+mttc = int((parsed[2][0] - parsed[1][0]).total_seconds() // 60)
+
+print("=== TIMELINE CRONOLÓGICA (UTC) ===")
+for dt, desc in parsed:
+    print(f" {dt.strftime('%H:%M')} | {desc}")
+print(f"MTTD: {mttd} min | MTTC: {mttc} min | SLA Contenção (<30m): {'CUMPRIDO' if mttc <= 30 else 'VIOLADO'}")`,
+          explanation:
+            'Exemplifica o cálculo objetivo de métricas SOC usadas em revisões de incidentes e auditorias ISO 27001 (A.5.26 / A.5.27).',
+        },
+        howToRun: [
+          'Guarde como `incident_timeline_sla.py`.',
+          'Execute `python3 incident_timeline_sla.py`.',
+        ],
+        expectedOutput: `=== TIMELINE CRONOLÓGICA (UTC) ===
+ 09:00 | Abertura de anexo phishing no endpoint
+ 09:06 | Alerta SIEM/EDR gerado (PowerShell ofuscado)
+ 09:18 | Host isolado via EDR e sessões Entra ID revogadas
+MTTD: 6 min | MTTC: 12 min | SLA Contenção (<30m): CUMPRIDO`,
+      },
     ],
   },
 };

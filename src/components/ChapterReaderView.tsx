@@ -1,4 +1,11 @@
-import { ArrowLeft, ArrowRight, ChevronLeft } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  Info,
+} from 'lucide-react';
 import { ChapterContent, ModuleData } from '../types/knowledge';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { CodeBlock } from './CodeBlock';
@@ -161,6 +168,54 @@ export function ChapterReaderView({
                 ))}
               </div>
             ))}
+
+            {chapter.callouts && chapter.callouts.length > 0 && (
+              <div className="space-y-3 pt-1">
+                {chapter.callouts.map((callout, idx) => {
+                  const isWarning = callout.variant === 'warning';
+                  const isBest = callout.variant === 'best-practice';
+                  const containerClass = isWarning
+                    ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/25'
+                    : isBest
+                    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/25'
+                    : 'border-blue-200 bg-blue-50/70 dark:border-blue-900/60 dark:bg-blue-950/25';
+                  const titleClass = isWarning
+                    ? 'text-amber-950 dark:text-amber-300'
+                    : isBest
+                    ? 'text-emerald-950 dark:text-emerald-300'
+                    : 'text-blue-950 dark:text-blue-300';
+                  const Icon = isWarning
+                    ? AlertTriangle
+                    : isBest
+                    ? CheckCircle2
+                    : Info;
+                  const iconClass = isWarning
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : isBest
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-blue-600 dark:text-blue-400';
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-xl border p-4 ${containerClass}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
+                        <div className="min-w-0">
+                          <div className={`font-display text-sm font-semibold ${titleClass}`}>
+                            {callout.title}
+                          </div>
+                          <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                            {callout.content}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {/* 4. Funcionamento, Arquitetura e Componentes */}

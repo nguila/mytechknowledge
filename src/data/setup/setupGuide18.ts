@@ -192,6 +192,48 @@ for v in vendors:
 [NAO CONFORME / ACAO] HRPay Externo (Alta): Sem SSO/MFA Entra ID, Certificado expira em 15 dias
 [CONFORME] DesignTool (Baixa): Controlos OK`,
       },
+      {
+        id: 'm365-local-ca-intune-policy-sim',
+        title: 'Simulador Local de Motor Conditional Access + Intune Compliance (Python)',
+        difficulty: 'Intermédio',
+        estimatedTime: '~3 min',
+        whatIsIt:
+          'Permite testar localmente como o motor Zero Trust do Microsoft Entra ID avalia pedidos de acesso cruzando sinais do utilizador, risco de sessão, conformidade Intune do dispositivo e proteção de contas Break-Glass.',
+        requirements: 'Apenas Python 3 padrão.',
+        code: {
+          title: 'ca_policy_engine_sim.py — Avaliação Zero Trust Entra ID & Intune',
+          language: 'python',
+          code: `requests = [
+    {"user": "admin@empresa.pt",       "role": "GlobalAdmin", "signin_risk": "low",  "intune_compliant": True,  "mfa": "FIDO2"},
+    {"user": "joao@empresa.pt",        "role": "User",        "signin_risk": "high", "intune_compliant": True,  "mfa": "Push"},
+    {"user": "maria@empresa.pt",       "role": "User",        "signin_risk": "low",  "intune_compliant": False, "mfa": "Push"},
+    {"user": "breakglass01@empresa.pt","role": "BreakGlass",  "signin_risk": "low",  "intune_compliant": False, "mfa": "FIDO2"},
+]
+
+for r in requests:
+    if r["role"] == "BreakGlass":
+        decision = "ALLOW (Excluida CA + Alerta SIEM Critico)"
+    elif r["signin_risk"] == "high":
+        decision = "BLOCK (Entra ID Protection: High Sign-in Risk)"
+    elif not r["intune_compliant"]:
+        decision = "BLOCK (Intune Device Non-Compliant)"
+    elif r["role"] == "GlobalAdmin" and r["mfa"] != "FIDO2":
+        decision = "BLOCK (Exige Phishing-Resistant MFA para Admin)"
+    else:
+        decision = "GRANT (Zero Trust Verificado)"
+    print(f"{r['user']:26s} -> {decision}")`,
+          explanation:
+            'Ilustra de forma transparente a interação entre Entra ID Protection, Authentication Strengths (FIDO2), Intune Compliance e exclusão Break-Glass.',
+        },
+        howToRun: [
+          'Guarde como `ca_policy_engine_sim.py`.',
+          'Execute `python3 ca_policy_engine_sim.py`.',
+        ],
+        expectedOutput: `admin@empresa.pt           -> GRANT (Zero Trust Verificado)
+joao@empresa.pt            -> BLOCK (Entra ID Protection: High Sign-in Risk)
+maria@empresa.pt           -> BLOCK (Intune Device Non-Compliant)
+breakglass01@empresa.pt    -> ALLOW (Excluida CA + Alerta SIEM Critico)`,
+      },
     ],
   },
 };

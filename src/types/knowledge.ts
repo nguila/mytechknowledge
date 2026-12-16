@@ -97,7 +97,10 @@ export type DiagramId =
   | 'soc-incident-lifecycle'
   | 'isms-iso27001-pdca'
   | 'microsoft-hybrid-sec-arch'
-  | 'm365-defender-entra-intune';
+  | 'm365-defender-entra-intune'
+  | 'entra-zero-trust-pim'
+  | 'vuln-tvm-pentest-cycle'
+  | 'bcdr-clean-room-recovery';
 
 export interface ChapterContent {
   id: string;
