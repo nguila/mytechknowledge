@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, BrainCircuit, ChevronDown, ChevronRight, Compass, FolderKanban, Layers, LayoutDashboard, Terminal, X } from 'lucide-react';
+import { Award, BrainCircuit, ChevronDown, ChevronRight, Compass, FolderKanban, Layers, LayoutDashboard, Terminal, Wrench, X } from 'lucide-react';
 import { MODULES } from '../data';
 import { AI_CYBERSECURITY_MODULE } from '../data/aiCybersecurity';
 import { COMPETENCIES } from '../data/competencies';
@@ -431,7 +431,11 @@ export function Sidebar({
                 onCloseMobile();
               }}
               className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium transition-colors ${
-                activeAiCyber && !activeChapterId && activeModuleTab !== 'setup' && activeModuleTab !== 'projects'
+                activeAiCyber &&
+                !activeChapterId &&
+                activeModuleTab !== 'setup' &&
+                activeModuleTab !== 'projects' &&
+                activeModuleTab !== 'tools'
                   ? 'bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
                   : activeAiCyber
                   ? 'text-blue-700 dark:text-blue-400'
@@ -480,6 +484,25 @@ export function Sidebar({
                   >
                     <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Projetos Práticos</span>
+                  </button>
+                </li>
+              )}
+              {AI_CYBERSECURITY_MODULE.toolsGuide && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectAiCyber('tools');
+                      onCloseMobile();
+                    }}
+                    className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                      activeAiCyber && activeModuleTab === 'tools'
+                        ? 'bg-amber-50 font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                        : 'text-amber-800 hover:bg-amber-50/70 dark:text-amber-400 dark:hover:bg-amber-950/30'
+                    }`}
+                  >
+                    <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Ferramentas (ARTEX)</span>
                   </button>
                 </li>
               )}

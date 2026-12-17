@@ -44,6 +44,7 @@ function parseHash(): ViewMode {
   if (modId === 'ai-ciberseguranca') {
     if (subId === 'setup') return { type: 'ai-cyber', tab: 'setup' };
     if (subId === 'projects') return { type: 'ai-cyber', tab: 'projects' };
+    if (subId === 'tools') return { type: 'ai-cyber', tab: 'tools' };
     if (subId && AI_CYBERSECURITY_MODULE.chapters.some((c) => c.id === subId)) {
       return { type: 'ai-cyber-chapter', chapterId: subId };
     }
@@ -57,6 +58,9 @@ function parseHash(): ViewMode {
   }
   if (subId === 'projects') {
     return { type: 'module', moduleId: mod.id, tab: 'projects' };
+  }
+  if (subId === 'tools') {
+    return { type: 'module', moduleId: mod.id, tab: 'tools' };
   }
   if (subId && mod.chapters.some((c) => c.id === subId)) {
     return { type: 'chapter', moduleId: mod.id, chapterId: subId };
@@ -153,6 +157,8 @@ export default function App() {
         ? `#/${moduleId}/setup`
         : tab === 'projects'
         ? `#/${moduleId}/projects`
+        : tab === 'tools'
+        ? `#/${moduleId}/tools`
         : `#/${moduleId}`;
     setView({ type: 'module', moduleId, tab });
   };
@@ -188,6 +194,8 @@ export default function App() {
         ? '#/ai-ciberseguranca/setup'
         : tab === 'projects'
         ? '#/ai-ciberseguranca/projects'
+        : tab === 'tools'
+        ? '#/ai-ciberseguranca/tools'
         : '#/ai-ciberseguranca';
     setView({ type: 'ai-cyber', tab });
   };
@@ -213,6 +221,14 @@ export default function App() {
         navigateAiCyber('projects');
       } else {
         navigateModule(res.moduleId, 'projects');
+      }
+      return;
+    }
+    if (res.targetType === 'module-tools') {
+      if (res.area === 'ai-cyber') {
+        navigateAiCyber('tools');
+      } else {
+        navigateModule(res.moduleId, 'tools');
       }
       return;
     }

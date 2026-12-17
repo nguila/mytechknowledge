@@ -199,6 +199,48 @@ export function searchKnowledge(rawQuery: string, limit = 30): SearchResult[] {
         }
       }
     }
+
+    if (mod.toolsGuide && mod.toolsGuide.tools.length > 0) {
+      for (const tool of mod.toolsGuide.tools) {
+        const toolBundle = [
+          tool.name,
+          tool.tagline,
+          tool.category,
+          tool.whatIsIt,
+          ...tool.overviewParagraphs,
+          ...tool.howItWorks.map((h) => `${h.title} ${h.role} ${h.details}`),
+          ...tool.installAndUsageSteps.map((s) => `${s.title} ${s.whatIsIt} ${s.code.title} ${s.code.code}`),
+          ...tool.defensiveCountermeasures.map((d) => `${d.title} ${d.description}`),
+          ...(tool.localExamples ?? []).map((e) => `${e.title} ${e.whatIsIt} ${e.code.code}`),
+        ].join(' ');
+        const tNorm = normalizeText(toolBundle);
+        let tScore = 0;
+        if (normalizeText(tool.name).includes(queryNorm)) {
+          tScore += 130;
+        } else if (tNorm.includes(queryNorm)) {
+          tScore += 75;
+        } else if (tokens.every((t) => tNorm.includes(t))) {
+          tScore += 42;
+        }
+        if (tScore > 0) {
+          scored.push({
+            score: tScore,
+            result: {
+              area: isAiCyber ? 'ai-cyber' : 'tech',
+              targetType: 'module-tools',
+              moduleId: mod.id,
+              moduleNumber: mod.number,
+              moduleTitle: mod.shortTitle,
+              chapterId: tool.id,
+              chapterNumber: 'TOOL',
+              chapterTitle: `Ferramenta: ${tool.name} — ${tool.tagline}`,
+              excerpt: tool.whatIsIt,
+              matchType: 'tool',
+            },
+          });
+        }
+      }
+    }
   }
 
   // Search Competencies (Area 2)

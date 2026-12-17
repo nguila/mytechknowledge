@@ -186,6 +186,10 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Segurança de Agentes IA & MCP (Model Context Protocol): Ameaças vs. Controlos',
     caption: 'Defesa Zero-Trust para agentes autónomos: validação de Tool Poisoning MCP, isolamento de memória persistente, bloqueio de Slopsquatting e aprovação Human-in-the-Loop.',
   },
+  'artex-agentic-pentest': {
+    title: 'Arquitetura ARTEX (Planner-Worker + Dual-Graph) & Contramedidas Blue Team',
+    caption: 'Ciclo fechado do ARTEX (Go + Next.js + PostgreSQL): Planner gera intents para Workers com MITM Proxy e Ollama/LLM, atualizando Asset Graph & Exploration Graph, face a deteção comportamental e deception (ArtexPot).',
+  },
 };
 
 function BoxNode({
@@ -1567,6 +1571,40 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={220} y1={125} x2={268} y2={125} />
           <Arrow x1={490} y1={125} x2={538} y2={72} label="Least Priv" />
           <Arrow x1={635} y1={156} x2={635} y2={162} dashed />
+        </svg>
+      );
+
+    case 'artex-agentic-pentest':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={222} h={200} label="ORQUESTRAÇÃO & INTELIGÊNCIA (GO)" />
+          <BoxNode x={30} y={46} w={194} h={46} title="UI Web & Objetivo (:8787)" sub="Next.js Embutido · Setup Token" variant="neutral" />
+          <BoxNode x={30} y={102} w={194} h={48} title="Planner Central (Closed-Loop)" sub="Decomposição em Intents" variant="primary" />
+          <BoxNode x={30} y={160} w={194} h={44} title="Motor LLM (Agnóstico)" sub="Ollama Local · OpenAI · Claude" variant="muted" />
+
+          <GroupBox x={260} y={16} w={246} h={200} label="EXECUÇÃO & DUAL-GRAPH STATE" />
+          <BoxNode x={274} y={46} w={218} h={46} title="Asset Graph (PostgreSQL)" sub="Domínios, IPs, Portas & APIs" variant="primary" />
+          <BoxNode x={274} y={102} w={218} h={48} title="Worker Agents + MITM Proxy" sub="nmap · curl · Browser · Evidências" variant="accent" />
+          <BoxNode x={274} y={160} w={218} h={44} title="Exploration Graph (Por Tarefa)" sub="Hipóteses, Tentativas & Provas" variant="neutral" />
+
+          <GroupBox x={528} y={16} w={216} h={200} label="ALVO LAB & DEFESA BLUE TEAM" />
+          <BoxNode x={542} y={46} w={188} h={46} title="Alvo Autorizado (Docker Net)" sub="Egress Proxy · Escopo Restrito" variant="neutral" />
+          <BoxNode x={542} y={102} w={188} h={48} title="ArtexPot & Tarpits Deception" sub="Honeytokens · Envenenar Contexto" variant="accent" />
+          <BoxNode x={542} y={160} w={188} h={44} title="SIEM Behavioral Velocity" sub="Contenção Zero-Trust & Egress" variant="primary" />
+
+          <Arrow x1={127} y1={92} x2={127} y2={100} />
+          <Arrow x1={127} y1={150} x2={127} y2={158} dashed />
+          <Arrow x1={224} y1={126} x2={272} y2={126} label="Intents" />
+          <Arrow x1={383} y1={92} x2={383} y2={100} dashed />
+          <Arrow x1={383} y1={150} x2={383} y2={158} />
+          <Arrow x1={492} y1={115} x2={540} y2={70} label="HTTP/Scan" />
+          <Arrow x1={492} y1={128} x2={540} y2={128} label="Decoy" />
+          <Arrow x1={636} y1={150} x2={636} y2={158} />
         </svg>
       );
   }

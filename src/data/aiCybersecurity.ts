@@ -1,4 +1,5 @@
 import { ModuleData } from '../types/knowledge';
+import { AI_TOOLS_GUIDE } from './aiTools';
 import { enrichAiCyber } from './enrichments/enrichAiCyber';
 import { enrichModernCallouts } from './enrichments/enrichModernCallouts';
 import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
@@ -1760,6 +1761,7 @@ print(json.dumps({"total_findings": len(findings), "findings": findings}, ensure
       },
     ],
   },
+  toolsGuide: AI_TOOLS_GUIDE,
   modernPractice: MODERN_PRACTICE_BY_MODULE['ai-ciberseguranca'],
   projects: ALL_MODULE_PROJECTS['ai-ciberseguranca'],
 };

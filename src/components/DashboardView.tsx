@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ArrowRight, Award, BrainCircuit, Compass, Layers, Terminal } from 'lucide-react';
+import { ArrowRight, Award, BrainCircuit, Compass, Layers, Terminal, Wrench } from 'lucide-react';
 import { DOMAIN_FILTERS, MODULES } from '../data';
 import { AI_CYBERSECURITY_MODULE } from '../data/aiCybersecurity';
 import { COMPETENCIES } from '../data/competencies';
-import { ModuleDomain } from '../types/knowledge';
+import { ModuleDomain, ModuleTab } from '../types/knowledge';
 import { ModuleIcon } from './ModuleIcon';
 
 interface DashboardViewProps {
@@ -12,7 +12,7 @@ interface DashboardViewProps {
   onSelectCompetency?: (competencyId: string) => void;
   onSelectStarMethodology?: () => void;
   onSelectDifferentiation?: () => void;
-  onSelectAiCyber?: (tab?: 'chapters' | 'setup') => void;
+  onSelectAiCyber?: (tab?: ModuleTab) => void;
   onSelectAiCyberChapter?: (chapterId: string) => void;
 }
 
@@ -206,6 +206,16 @@ export function DashboardView({
                 <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
                 Instalar e Testar
               </button>
+              {AI_CYBERSECURITY_MODULE.toolsGuide && (
+                <button
+                  type="button"
+                  onClick={() => onSelectAiCyber('tools')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-900 transition-colors hover:border-amber-500 hover:bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:border-amber-500"
+                >
+                  <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ferramentas (ARTEX)
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onSelectAiCyber('chapters')}

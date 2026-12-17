@@ -18,6 +18,7 @@ const MATCH_TYPE_LABEL: Record<SearchResult['matchType'], string> = {
   competency: 'Competência comportamental',
   methodology: 'Metodologia / Comparação',
   project: 'Projeto Prático',
+  tool: 'Ferramenta IA & Segurança',
 };
 
 export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchViewProps) {
@@ -87,7 +88,13 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
                       <span className="mx-1.5" aria-hidden="true">
                         ·
                       </span>
-                      <span>Capítulo {res.chapterNumber}</span>
+                      <span>
+                        {res.targetType === 'module-tools'
+                          ? 'Ferramentas'
+                          : res.targetType === 'module-projects'
+                          ? 'Projetos Práticos'
+                          : `Capítulo ${res.chapterNumber}`}
+                      </span>
                     </span>
                   ) : (
                     <span>
@@ -119,7 +126,13 @@ export function SearchView({ query, onSelectResult, onBackToDashboard }: SearchV
                 </p>
 
                 <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-400">
-                  {res.area === 'competencies' ? 'Abrir secção diretamente' : 'Abrir capítulo diretamente'}
+                  {res.area === 'competencies'
+                    ? 'Abrir secção diretamente'
+                    : res.targetType === 'module-tools'
+                    ? 'Abrir separador Ferramentas'
+                    : res.targetType === 'module-projects'
+                    ? 'Abrir separador Projetos'
+                    : 'Abrir capítulo diretamente'}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
               </button>

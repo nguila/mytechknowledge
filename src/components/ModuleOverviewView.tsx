@@ -9,15 +9,19 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Cpu,
   FolderKanban,
   Info,
   Laptop,
   Layers,
   Play,
+  ShieldAlert,
   Sparkles,
   Terminal,
+  Wrench,
 } from 'lucide-react';
 import { ModuleData, ModuleSetupPhase, ModuleTab, ProjectLevel } from '../types/knowledge';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { CodeBlock } from './CodeBlock';
 import { ModuleIcon } from './ModuleIcon';
 
@@ -91,6 +95,7 @@ export function ModuleOverviewView({
   };
 
   const setupGuide = module.setupGuide;
+  const toolsGuide = module.toolsGuide;
   const projects = module.projects ?? [];
   const filteredProjects =
     projectLevelFilter === 'Todos'
@@ -237,6 +242,17 @@ export function ModuleOverviewView({
                 Explorar Projetos ({projects.length})
               </button>
             )}
+
+            {toolsGuide && activeTab !== 'tools' && (
+              <button
+                type="button"
+                onClick={() => selectTab('tools')}
+                className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm font-medium text-amber-900 transition-colors hover:border-amber-500 hover:bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:border-amber-500"
+              >
+                <Wrench className="h-4 w-4" aria-hidden="true" />
+                Ferramentas ({toolsGuide.tools.map((t) => t.name).join(', ')})
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -301,6 +317,26 @@ export function ModuleOverviewView({
             <span>Projetos Práticos</span>
             <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700 tabular-nums dark:bg-emerald-950/70 dark:text-emerald-300">
               {projects.length} Projetos
+            </span>
+          </button>
+        )}
+
+        {toolsGuide && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'tools'}
+            onClick={() => selectTab('tools')}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+              activeTab === 'tools'
+                ? 'border-amber-600 text-amber-800 dark:border-amber-400 dark:text-amber-300'
+                : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200'
+            }`}
+          >
+            <Wrench className="h-4 w-4" aria-hidden="true" />
+            <span>Ferramentas</span>
+            <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+              {toolsGuide.tools.map((t) => t.name).join(' · ')}
             </span>
           </button>
         )}
@@ -820,6 +856,395 @@ export function ModuleOverviewView({
               </article>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Conteúdo do Separador 4: Ferramentas (ex.: ARTEX) */}
+      {activeTab === 'tools' && toolsGuide && (
+        <section role="tabpanel" className="mt-7 space-y-8">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Ecossistema &amp; Análise Técnica · Ferramentas Avançadas
+            </div>
+            <h2 className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
+              {toolsGuide.title}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {toolsGuide.subtitle}
+            </p>
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                <Wrench className="h-4 w-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                <span>Enquadramento desta secção</span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {toolsGuide.overviewExplanation}
+              </p>
+            </div>
+          </div>
+
+          {toolsGuide.tools.map((tool) => (
+            <div key={tool.id} className="space-y-8">
+              {/* Visão Geral da Ferramenta */}
+              <article className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+                    {tool.name}
+                  </span>
+                  <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {tool.category}
+                  </span>
+                  {tool.badge && (
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {tool.badge}
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="mt-3 font-display text-2xl font-bold text-slate-900 dark:text-white">
+                  {tool.name} — {tool.tagline}
+                </h3>
+
+                <div className="mt-4 rounded-lg border border-slate-200/90 bg-slate-50/70 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-800/35">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                    <BookOpen className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                    <span>O que é o {tool.name}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                    {tool.whatIsIt}
+                  </p>
+                </div>
+
+                <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {tool.overviewParagraphs.map((para, pIdx) => (
+                    <p key={pIdx}>{para}</p>
+                  ))}
+                </div>
+
+                {tool.warningCallout && (
+                  <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-amber-200/90 bg-amber-50/60 px-4 py-3.5 text-xs leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <div>
+                      <div className="font-semibold">{tool.warningCallout.title}</div>
+                      <p className="mt-1">{tool.warningCallout.content}</p>
+                    </div>
+                  </div>
+                )}
+              </article>
+
+              {/* Arquitetura & Diagrama */}
+              {tool.architectureDiagramId && (
+                <ArchitectureDiagram diagramId={tool.architectureDiagramId} />
+              )}
+
+              {/* Como Funciona (Mecanismos Internos) */}
+              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                  <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    Como Funciona Internamente o {tool.name}
+                  </h4>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {tool.howItWorks.map((comp) => (
+                    <div
+                      key={comp.title}
+                      className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      <div className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                        {comp.title}
+                      </div>
+                      <div className="mt-1 text-xs font-semibold text-blue-700 dark:text-blue-400">
+                        {comp.role}
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {comp.details}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tabela Comparativa */}
+              {tool.comparisonTable && (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                  <div className="border-b border-slate-200 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/80">
+                    <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {tool.comparisonTable.title}
+                    </h4>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/40">
+                          {tool.comparisonTable.headers.map((h) => (
+                            <th key={h} className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                        {tool.comparisonTable.rows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                className={`px-4 py-3 leading-relaxed ${
+                                  cIdx === 0
+                                    ? 'font-semibold text-slate-900 dark:text-white'
+                                    : 'text-slate-600 dark:text-slate-300'
+                                }`}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Guia Passo a Passo: Instalar, Configurar e Testar */}
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    Instalação, Configuração e Teste Autorizado ({tool.name})
+                  </h4>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {tool.installAndUsageSteps.length} etapas práticas de laboratório isolado
+                  </span>
+                </div>
+
+                {tool.installAndUsageSteps.map((step, idx) => {
+                  const pStyle = PHASE_STYLES[step.phase];
+                  return (
+                    <article
+                      key={`${tool.id}-${step.phase}-${idx}`}
+                      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${pStyle.badge}`}
+                        >
+                          <span>{pStyle.num}</span>
+                          <span>·</span>
+                          <span>{step.phase}</span>
+                        </span>
+                        <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {step.appName}
+                        </span>
+                      </div>
+
+                      <h5 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                        {step.title}
+                      </h5>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                        {step.description}
+                      </p>
+
+                      <div className="mt-4 rounded-lg border border-slate-200/90 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/35">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Do que se trata esta etapa
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {step.whatIsIt}
+                        </p>
+                      </div>
+
+                      {step.prerequisites && step.prerequisites.length > 0 && (
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            Pré-requisitos
+                          </div>
+                          <ul className="mt-1.5 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                            {step.prerequisites.map((req, rIdx) => (
+                              <li key={rIdx} className="flex items-start gap-2">
+                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
+                                <span>{req}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div className="mt-4">
+                        <CodeBlock
+                          title={step.code.title}
+                          language={step.code.language}
+                          code={step.code.code}
+                          explanation={step.code.explanation}
+                        />
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Como executar os comandos</span>
+                        </div>
+                        <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                          {step.howToRun.map((cmdStep, hIdx) => (
+                            <li key={hIdx} className="flex items-start gap-2">
+                              <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                                {hIdx + 1}.
+                              </span>
+                              <span>{cmdStep}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                          <Terminal className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          <span>Resultado esperado no terminal</span>
+                        </div>
+                        <pre className="overflow-x-auto bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-emerald-300">
+                          <code>{step.expectedOutput}</code>
+                        </pre>
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                        <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                          Critérios de Validação
+                        </div>
+                        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                          {step.verificationCriteria.map((crit, cIdx) => (
+                            <li key={cIdx} className="flex items-start gap-2">
+                              <CheckCircle2
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                aria-hidden="true"
+                              />
+                              <span>{crit}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Contramedidas Blue Team & Deception (ArtexPot) */}
+              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                  <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    Como Defender: Contramedidas Blue Team &amp; ArtexPot
+                  </h4>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {tool.defensiveCountermeasures.map((cm) => (
+                    <div
+                      key={cm.title}
+                      className="rounded-lg border border-emerald-200/80 bg-emerald-50/35 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                    >
+                      <div className="text-sm font-bold text-emerald-950 dark:text-emerald-300">
+                        {cm.title}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                        {cm.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Exemplos Locais Executáveis */}
+              {tool.localExamples && tool.localExamples.length > 0 && (
+                <div className="space-y-5 border-t border-slate-200 pt-8 dark:border-slate-800">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <Laptop className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                      <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                        Exemplo Prático Local: Deteção &amp; Resposta Blue Team
+                      </h4>
+                    </div>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      Execução imediata apenas com Python 3 padrão
+                    </span>
+                  </div>
+
+                  {tool.localExamples.map((ex, eIdx) => (
+                    <article
+                      key={ex.id}
+                      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                        <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+                          Lab Local 0{eIdx + 1}
+                        </span>
+                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          {ex.difficulty}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {ex.estimatedTime}
+                        </span>
+                      </div>
+
+                      <h5 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                        {ex.title}
+                      </h5>
+
+                      <div className="mt-3 rounded-lg border border-slate-200/90 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/35">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Do que se trata este exemplo
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {ex.whatIsIt}
+                        </p>
+                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                          <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                            Precisa apenas de:{' '}
+                          </strong>
+                          {ex.requirements}
+                        </p>
+                      </div>
+
+                      <div className="mt-4">
+                        <CodeBlock
+                          title={ex.code.title}
+                          language={ex.code.language}
+                          code={ex.code.code}
+                          explanation={ex.code.explanation}
+                        />
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Como executar passo a passo</span>
+                        </div>
+                        <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                          {ex.howToRun.map((cmdStep, hIdx) => (
+                            <li key={hIdx} className="flex items-start gap-2">
+                              <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                                {hIdx + 1}.
+                              </span>
+                              <span>{cmdStep}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100/80 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                          <Terminal className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          <span>Resultado esperado</span>
+                        </div>
+                        <pre className="overflow-x-auto bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-emerald-300">
+                          <code>{ex.expectedOutput}</code>
+                        </pre>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
         </section>
       )}
     </div>

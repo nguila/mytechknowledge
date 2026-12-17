@@ -101,7 +101,8 @@ export type DiagramId =
   | 'entra-zero-trust-pim'
   | 'vuln-tvm-pentest-cycle'
   | 'bcdr-clean-room-recovery'
-  | 'ai-agentic-mcp-threats';
+  | 'ai-agentic-mcp-threats'
+  | 'artex-agentic-pentest';
 
 export interface ChapterContent {
   id: string;
@@ -178,7 +179,42 @@ export interface ModuleSetupGuide {
   localExamples: LocalPracticeExample[];
 }
 
-export type ModuleTab = 'chapters' | 'setup' | 'projects';
+export type ModuleTab = 'chapters' | 'setup' | 'projects' | 'tools';
+
+export interface ModuleToolComponent {
+  title: string;
+  role: string;
+  details: string;
+}
+
+export interface ModuleToolCountermeasure {
+  title: string;
+  description: string;
+}
+
+export interface ModuleToolDoc {
+  id: string;
+  name: string;
+  tagline: string;
+  category: string;
+  badge?: string;
+  whatIsIt: string;
+  overviewParagraphs: string[];
+  architectureDiagramId?: DiagramId;
+  howItWorks: ModuleToolComponent[];
+  comparisonTable?: ComparisonTable;
+  installAndUsageSteps: ModuleSetupStep[];
+  defensiveCountermeasures: ModuleToolCountermeasure[];
+  localExamples?: LocalPracticeExample[];
+  warningCallout?: TechnicalCallout;
+}
+
+export interface ModuleToolsGuide {
+  title: string;
+  subtitle: string;
+  overviewExplanation: string;
+  tools: ModuleToolDoc[];
+}
 
 export type ProjectLevel = 'Iniciante' | 'Intermédio' | 'Avançado';
 
@@ -204,6 +240,7 @@ export interface ModernPracticeSummary {
 export interface ModuleData extends ModuleMetadata {
   chapters: ChapterContent[];
   setupGuide?: ModuleSetupGuide;
+  toolsGuide?: ModuleToolsGuide;
   modernPractice?: ModernPracticeSummary;
   projects?: ModuleProject[];
 }
@@ -319,7 +356,14 @@ export interface CompetencyDifferentiationData {
 
 export interface SearchResult {
   area?: 'tech' | 'competencies' | 'ai-cyber';
-  targetType?: 'chapter' | 'competency' | 'competency-star' | 'competency-diff' | 'ai-chapter' | 'module-projects';
+  targetType?:
+    | 'chapter'
+    | 'competency'
+    | 'competency-star'
+    | 'competency-diff'
+    | 'ai-chapter'
+    | 'module-projects'
+    | 'module-tools';
   moduleId: string;
   moduleNumber: string;
   moduleTitle: string;
@@ -329,5 +373,14 @@ export interface SearchResult {
   subtopicId?: string;
   subtopicTitle?: string;
   excerpt: string;
-  matchType: 'module' | 'chapter' | 'subtopic' | 'content' | 'code' | 'competency' | 'methodology' | 'project';
+  matchType:
+    | 'module'
+    | 'chapter'
+    | 'subtopic'
+    | 'content'
+    | 'code'
+    | 'competency'
+    | 'methodology'
+    | 'project'
+    | 'tool';
 }
