@@ -20,37 +20,74 @@ export const AI_TOOLS_GUIDE: ModuleToolsGuide = {
         'Lançado originalmente em código aberto em julho de 2026 para testes de segurança autorizados, o ARTEX tornou-se o caso de referência da transição para ciberataques e avaliações ofensivas com **IA Agêntica**: comprime cadeias complexas de reconhecimento, descoberta de segredos, exploração e movimentação lateral de dias para minutos ou horas, disparando milhares de ações por hora.',
         'Devido à rápida adoção maliciosa por grupos criminosos e ameaças persistentes avançadas (incluindo alertas FLASH do FBI e análises da Microsoft Threat Intelligence e Palo Alto Unit 42), o repositório original foi retirado do GitHub em outubro de 2026, existindo hoje múltiplas edições comunitárias e forks de investigação. Em contexto profissional, o ARTEX deve ser estudado e operado **exclusivamente em laboratórios isolados ou em campanhas de Red Teaming formalmente autorizadas**, sendo igualmente essencial para equipas Blue Team compreenderem o seu padrão comportamental e técnicas de *deception* (como **ArtexPot**).',
       ],
+      labRequirements: {
+        title: 'Configuração de Laboratório Necessária (Hardware, Software e Rede Isolada)',
+        summary:
+          'O ARTEX corre em arquitetura contentorizada (Go + Next.js + PostgreSQL + Runners Docker) e exige um ambiente estritamente segmentado, quer utilize APIs LLM externas quer opte por inferência 100% offline via Ollama.',
+        profiles: [
+          {
+            name: '1. Lab Leve (Com API Cloud)',
+            specs: 'Linux (Ubuntu 22.04/24.04 ou Kali VM), Docker Engine 24+ & Compose v2, 2–4 vCPUs, 4–8 GB RAM, 20 GB disco SSD.',
+            networkIsolation:
+              'Acesso de saída HTTPS limitado exclusivamente ao endpoint da API LLM escolhida; alvos de teste confinados a rede bridge Docker interna.',
+          },
+          {
+            name: '2. Lab 100% Privado / Air-Gapped (Ollama Local)',
+            specs: '4–8 vCPUs, 16 GB RAM mínimo (32 GB recomendado), GPU NVIDIA com 8–16 GB VRAM (ex.: RTX 3060/4070+ para Qwen 2.5 14B/7B com contexto 16k), 40 GB disco.',
+            networkIsolation:
+              'Zero ligação à Internet durante os testes. Ollama escuta apenas na interface Docker interna (172.17.0.1:11434) protegido por firewall no host.',
+          },
+          {
+            name: '3. Topologia de Rede & Alvos de Treino',
+            specs: 'Host VirtualBox / VMware / Proxmox com rede Host-Only ou sub-rede Docker `--internal` para contentores vulneráveis (OWASP Juice Shop / DVWA / Metasploitable).',
+            networkIsolation:
+              'Proibido encaminhamento (routing) para a LAN corporativa ou WAN. `artex-egress-proxy` controla todas as ligações efetuadas pelos workers.',
+          },
+        ],
+        checklist: [
+          'Bloquear exposição da consola web (:8787) fora de `127.0.0.1` ou túnel SSH administrativo.',
+          'Garantir que o daemon Ollama tem janela de contexto suficiente (`OLLAMA_CONTEXT_LENGTH=16384`) para que o Planner não trunque resultados de scans.',
+          'Executar testes apenas contra contentores e sub-redes criados especificamente para o laboratório.',
+          'Fazer snapshot da VM antes de iniciar sessões e limpar volumes (`docker compose down -v`) no encerramento.',
+        ],
+      },
       architectureDiagramId: 'artex-agentic-pentest',
       howItWorks: [
         {
-          title: '1. Planner Central (Circuito Fechado)',
-          role: 'Decomposição de objetivos em intenções (Intents) executáveis e priorização dinâmica.',
+          title: '1. Goals Agent & Monólito Go (+ Next.js embutido)',
+          role: 'Traduz pedidos em linguagem natural para escopo, alvos e critérios operacionais estruturados.',
           details:
-            'Recebe o objetivo de alto nível definido pelo operador (ex.: mapear superfície HTTP interna ou validar controlos de acesso), divide-o em tarefas lógicas atómicas e acorda automaticamente sempre que um Worker escreve novos factos ou descobertas para recalcular os próximos passos.',
+            'A aplicação principal é compilada num binário Go com a consola Next.js embutida (`go:embed`) e PostgreSQL persistente. O *Goals Agent* converte o pedido do operador em objetivos formalizados e valida que os alvos permanecem dentro do escopo configurado.',
         },
         {
-          title: '2. Worker Agents Paralelos & Ferramentas Reais',
-          role: 'Execução distribuída de comandos e utilitários de segurança em contentores dedicados.',
+          title: '2. Planner Central Sem Context Drift',
+          role: 'Planeamento iterativo em circuito fechado com janela de contexto limpa a cada ciclo.',
           details:
-            'Vários Workers reclamam *intents* em paralelo e executam ferramentas reais (`nmap`, `curl`, scanners web, automação de browser headless, utilitários de análise) dentro de contentores `artex-worker` sujeitos a filtragem de saída (`artex-egress-proxy`).',
+            'O *Planner* lê o estado atualizado dos dois grafos no PostgreSQL, gera tarefas atómicas (*intents*) na fila e entra em espera. A cada despertar (*wake cycle*), abre uma **nova sessão de contexto limpa** evitando *context drift* e alucinações acumuladas em campanhas longas.',
         },
         {
-          title: '3. Sistema Dual-Graph (Asset Graph + Exploration Graph)',
-          role: 'Memória persistente estruturada em PostgreSQL evitando repetição e perda de contexto.',
+          title: '3. artex-runner & Workers Efémers Isolados',
+          role: 'Orquestração via Docker socket de contentores `artex-worker` e `artex-egress-proxy`.',
           details:
-            'O **Asset Graph (Global)** mantém a fonte única de verdade sobre domínios, subdomínios, IPs, portas, serviços e endpoints descobertos. O **Exploration Graph (Por Tarefa)** regista a árvore de raciocínio do agente, comandos testados, resultados e hipóteses validadas.',
+            'O serviço `artex-runner` lança contentores `artex-worker` descartáveis e proxies de saída dedicados. Cada Worker reclama um *intent* e executa ferramentas reais (`nmap`, `curl`, `nuclei`, `sqlmap`, browser headless) escrevendo factos de volta para o PostgreSQL.',
         },
         {
-          title: '4. Proxy MITM de Registo & Provas Verificáveis',
-          role: 'Ancoragem de todas as vulnerabilidades em tráfego HTTP/HTTPS real capturado.',
+          title: '4. Sistema Dual-Graph (Asset Graph + Exploration Graph)',
+          role: 'Separação rigorosa entre inventário descoberto e histórico de tentativas.',
           details:
-            'Todo o tráfego gerado pelos Workers atravessa um proxy de interceção que grava pedidos e respostas reais, garantindo que cada achado reportado na interface tem evidência reproduzível em vez de alucinações do LLM.',
+            'O **Asset Graph (Global)** guarda domínios, subdomínios, IPs, portas, serviços e endpoints (evitando repetir reconhecimento já feito). O **Exploration Graph (Por Tarefa)** regista hipóteses, comandos executados, saídas e conclusões lógicas.',
         },
         {
-          title: '5. Motor LLM Agnóstico (Ollama Local ou APIs Cloud)',
-          role: 'Flexibilidade entre privacidade total on-premises e modelos frontier.',
+          title: '5. Proxy MITM & Validação Baseada em Evidência',
+          role: 'Nenhuma vulnerabilidade é aceite sem prova HTTP/HTTPS bruta associada.',
           details:
-            'Suporta endpoints compatíveis com OpenAI, Anthropic ou modelos locais privados servidos via **Ollama** (ex.: Qwen 2.5 / Llama), permitindo executar avaliações Red Team inteiramente dentro de rede isolada (*air-gapped* / lab).',
+            'Todo o tráfego dos Workers atravessa um proxy MITM de gravação que associa pedidos e respostas reais a cada descoberta. O motor só classifica uma falha como **verificada** se existir evidência capturada reproduzível.',
+        },
+        {
+          title: '6. Motor LLM Agnóstico (Ollama Local ou APIs Cloud)',
+          role: 'Compatível com OpenAI, Anthropic, Groq/OpenRouter ou Ollama privado on-premises.',
+          details:
+            'Seleciona o fornecedor por variáveis de ambiente no `.env`, permitindo alternar facilmente entre modelos locais privados (ex.: `qwen2.5:14b` / `qwen2.5:3b`) e APIs cloud.',
         },
       ],
       comparisonTable: {
@@ -66,132 +103,151 @@ export const AI_TOOLS_GUIDE: ModuleToolsGuide = {
       installAndUsageSteps: [
         {
           phase: 'Instalar',
-          appName: 'ARTEX + Docker Compose',
-          title: 'Preparar infraestrutura isolada e construir imagens do ARTEX (Planner, Runner, Worker e Egress Proxy)',
+          appName: 'Lab + Ollama + Build Docker ARTEX',
+          title: 'Preparar rede isolada, configurar Ollama com contexto 16k e construir imagens do ARTEX',
           whatIsIt:
-            'Compila e prepara os serviços em contentores Docker que compõem o ARTEX: servidor principal em Go com interface web Next.js + PostgreSQL (`artex`), orquestrador (`artex-runner`), contentor de execução de ferramentas (`artex-worker`) e proxy de controlo de saída (`artex-egress-proxy`).',
+            'Prepara o ambiente de laboratório antes do arranque: ativa o Ollama para responder apenas aos contentores internos (`OLLAMA_CONTEXT_LENGTH=16384`), descarrega um modelo local, clona uma edição auditada do ARTEX e compila separadamente o plano de controlo (`artex`, `artex-runner`) e os contentores de execução (`artex-worker`, `artex-egress-proxy`).',
           description:
-            'Obtém uma edição auditada do projeto em ambiente de laboratório isolado e constrói as imagens base necessárias via Docker Compose.',
+            'Configura o motor local Ollama e compila todas as imagens Docker da arquitetura ARTEX dentro de uma VM isolada.',
           prerequisites: [
-            'Docker Engine 24+ e Docker Compose v2 instalados.',
-            'Git instalado e mínimo 8–16 GB RAM (recomendado se executar Ollama localmente).',
-            'Rede de laboratório Docker interna isolada (sem acesso a ativos de produção externos).',
+            'Linux Ubuntu 22.04/24.04 ou Kali em VM isolada com Docker Engine 24+, Docker Compose v2 e Git.',
+            '16 GB RAM (ou 8 GB se usar API Cloud) e Ollama instalado se executar 100% offline.',
+            'Rede sem encaminhamento para ativos reais externos.',
           ],
           code: {
-            title: 'Clonagem em Laboratório e Build das Imagens ARTEX (Bash)',
+            title: 'Preparação do Ollama Local, Rede Isolada e Build ARTEX (Bash)',
             language: 'bash',
             explanation:
-              'Descarrega uma edição auditada de laboratório, prepara o ficheiro `.env` e compila separadamente o plano de controlo e os contentores efémeros dos workers.',
-            code: `# 1. Clonar fork/edição auditada para laboratório isolado (exemplo comunitário)
+              'Ajusta o serviço `systemd` do Ollama para aceitar pedidos dos contentores Docker com janela de 16k tokens, cria rede Docker interna sem saída para Internet e compila as 4 imagens do ARTEX.',
+            code: `# 1. Configurar Ollama no host para aceitar pedidos da bridge Docker (com contexto 16k)
+sudo mkdir -p /etc/systemd/system/ollama.service.d
+sudo tee /etc/systemd/system/ollama.service.d/override.conf > /dev/null << 'EOF'
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0"
+Environment="OLLAMA_CONTEXT_LENGTH=16384"
+EOF
+sudo systemctl daemon-reload && sudo systemctl restart ollama
+ollama pull qwen2.5:14b   # ou qwen2.5:3b em máquinas com menos RAM/VRAM
+
+# 2. Clonar edição auditada em diretório de laboratório e preparar .env
 git clone https://github.com/BaaRai/ARTEX.git artex-lab
 cd artex-lab
-
-# 2. Copiar configuração base de ambiente
 cp .env.example .env
 
-# 3. Construir serviços principais e imagens de execução dos workers
+# 3. Construir plano de controlo + imagens build-only dos workers e proxy egress
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy`,
           },
           howToRun: [
-            'Crie um diretório dedicado de laboratório e execute os comandos acima dentro de uma VM ou host de testes isolado.',
-            'Inspecione sempre o `Dockerfile` e `docker-compose.yml` antes de compilar qualquer fork comunitário.',
-            'Confirme com `docker images | grep artex` que todas as imagens (`artex`, `artex-runner`, `artex-worker`, `artex-egress-proxy`) foram criadas.',
+            'Execute o bloco 1 apenas se optar por correr modelos localmente com Ollama (bloqueie a porta `11434` na interface externa com `ufw deny in on eth0 to any port 11434`).',
+            'Execute os blocos 2 e 3 dentro da pasta do laboratório.',
+            'Valide as imagens criadas executando `docker images | grep artex`.',
           ],
-          expectedOutput: `[+] Building 42.3s (18/18) FINISHED
- => [artex-worker] exporting to image ... done
- => [artex-egress-proxy] exporting to image ... done
+          expectedOutput: `pulling manifest ... success (qwen2.5:14b)
+[+] Building 42.3s (18/18) FINISHED
 artex-lab-artex               latest   ...   485MB
 artex-lab-artex-runner        latest   ...   210MB
-artex-lab-artex-worker        latest   ...   1.42GB`,
+artex-lab-artex-worker        latest   ...   1.42GB
+artex-lab-artex-egress-proxy  latest   ...   145MB`,
           verificationCriteria: [
-            'Todas as imagens (`artex`, `artex-runner`, `artex-worker`, `artex-egress-proxy`) aparecem listadas em `docker images`.',
-            'Nenhum erro de compilação Go ou dependência em falta durante o build.',
+            '`ollama list` exibe o modelo escolhido pronto e `ss -tulnp | grep 11434` mostra escuta local ativa.',
+            'As quatro imagens (`artex`, `artex-runner`, `artex-worker`, `artex-egress-proxy`) estão construídas sem erros.',
           ],
         },
         {
           phase: 'Configurar',
-          appName: 'ARTEX .env + Ollama Local',
-          title: 'Configurar credenciais internas, ligação ao Ollama privado e obter o Setup Token',
+          appName: '.env + Docker Compose Up + Setup Token',
+          title: 'Configurar variáveis (.env), arrancar PostgreSQL/Runner e extrair o Setup Token',
           whatIsIt:
-            'Configura o `.env` para ligar o Planner do ARTEX a um modelo LLM local servido via Ollama (evitando enviar telemetria de pentest para APIs públicas), inicia os serviços em background e extrai o token único de configuração inicial para desbloquear a interface web em `http://localhost:8787`.',
+            'Preenche as variáveis obrigatórias no `.env` (password do PostgreSQL, token de comunicação entre `artex` e `artex-runner`, e endpoint LLM local), inicia a stack em segundo plano e obtém o *Setup Token* único para ativar a consola em `http://localhost:8787/setup`.',
           description:
-            'Define passwords de PostgreSQL, parâmetros do runner e endpoint LLM local antes de arrancar a stack.',
+            'Liga a base de dados, o orquestrador de runners e o servidor Go/Next.js com segurança de laboratório.',
           prerequisites: [
-            'Imagens construídas na etapa anterior.',
-            'Ollama a escutar localmente (ex.: modelo `qwen2.5:14b` ou `llama3.2:3b` para testes rápidos).',
+            'Imagens compiladas na etapa anterior e Ollama ativo.',
           ],
           code: {
-            title: 'Configuração .env com Ollama Privado e Arranque Inicial (Bash)',
+            title: 'Configuração .env Completa, Arranque da Stack e Token Inicial (Bash)',
             language: 'bash',
             explanation:
-              'Aponta o ARTEX para o endpoint compatível OpenAI do Ollama local (`host.docker.internal:11434/v1`), arranca a stack e extrai o token inicial de `/setup`.',
-            code: `# 1. Definir variáveis essenciais no .env (exemplo mínimo de laboratório)
+              'Define `POSTGRES_PASSWORD`, `ARTEX_RUNNER_TOKEN` e apontamento para o Ollama local no `.env`, arranca os serviços e lê o estado e o token nos logs.',
+            code: `# 1. Definir credenciais, token de runner e endpoint Ollama no .env
 cat << 'EOF' >> .env
 POSTGRES_PASSWORD=artex_lab_strong_pw_2026
+ARTEX_RUNNER_TOKEN=arx_runner_secret_lab_2026
 LLM_BASE_URL=http://host.docker.internal:11434/v1
 LLM_API_KEY=ollama-local
 LLM_MODEL=qwen2.5:14b
 EOF
 
-# 2. Iniciar plano de controlo e base de dados PostgreSQL
+# 2. Subir PostgreSQL, consola Web ARTEX e artex-runner
 docker compose up -d
 
-# 3. Extrair o Setup Token gerado no primeiro arranque
+# 3. Confirmar saúde dos contentores e extrair Setup Token
+docker compose ps
 docker compose logs artex | grep -i "Setup token"`,
           },
           howToRun: [
-            'Garanta que o Ollama aceita ligações da bridge Docker (ou configure `OLLAMA_HOST=0.0.0.0` em rede privada de lab).',
-            'Execute `docker compose up -d` e aguarde cerca de 10 segundos até o PostgreSQL ficar saudável.',
-            'Copie o token devolvido pelo comando `grep` e abra `http://localhost:8787/setup` no browser.',
+            'Ajuste `LLM_MODEL` caso tenha descarregado `qwen2.5:3b` ou outra variante no Ollama.',
+            'Corra `docker compose up -d` e aguarde ~10 segundos até o PostgreSQL completar a inicialização.',
+            'Copie o `Setup token` mostrado pelo comando `grep` e aceda a `http://127.0.0.1:8787/setup` para concluir a criação da conta local.',
           ],
-          expectedOutput: `artex-postgres-1  | database system is ready to accept connections
-artex-artex-1     | HTTP server listening on :8787
-artex-artex-1     | Setup token: arx_setup_7f9c2e41b8d04a33`,
+          expectedOutput: `NAME                 IMAGE                    STATUS
+artex-artex-1        artex-lab-artex          Up 12 seconds (healthy)
+artex-postgres-1     postgres:16-alpine       Up 15 seconds (healthy)
+artex-runner-1       artex-lab-artex-runner   Up 11 seconds
+Setup token: arx_setup_7f9c2e41b8d04a33`,
           verificationCriteria: [
-            '`docker compose ps` mostra os contentores `artex`, `artex-runner` e `postgres` em estado `Up (healthy)`.',
-            'O portal `http://localhost:8787` apresenta o ecrã `/setup` e aceita o token extraído dos logs.',
+            '`docker compose ps` confirma `artex`, `postgres` e `artex-runner` em execução saudável.',
+            'A página `http://127.0.0.1:8787/setup` aceita o token e abre o painel principal do ARTEX.',
           ],
         },
         {
           phase: 'Testar',
-          appName: 'Alvo Lab Autorizado + Auditoria',
-          title: 'Validar execução em circuito fechado contra alvo intencionalmente vulnerável e inspecionar evidências',
+          appName: 'Alvo Lab Isolado + Comandos Operacionais',
+          title: 'Executar validação segura contra alvo de treino Docker, monitorizar grafos e limpar laboratório',
           whatIsIt:
-            'Sobe uma aplicação intencionalmente vulnerável (*OWASP Juice Shop*) exclusivamente na rede interna do laboratório, cria uma campanha no ARTEX apontada a esse contentor e verifica o preenchimento do **Asset Graph**, do **Exploration Graph** e dos registos de proxy HTTP.',
+            'Cria uma rede Docker interna estritamente isolada (`--internal`, sem acesso à Internet), sobe um contentor intencionalmente vulnerável (*OWASP Juice Shop*), acompanha os ciclos Planner -> Runner -> Worker -> MITM Proxy em tempo real e mostra os comandos corretos de limpeza após o laboratório.',
           description:
-            'Testa o fluxo Planner -> Worker -> Dual-Graph de forma segura e determinística contra um alvo local controlado.',
+            'Valida o funcionamento completo do ARTEX de forma controlada e garante o encerramento limpo do ambiente.',
           prerequisites: [
-            'Interface ARTEX configurada e autenticada em `http://localhost:8787`.',
-            'Autorização e isolamento total de rede confirmados (apenas tráfego interno Docker).',
+            'Consola ARTEX autenticada em `http://127.0.0.1:8787`.',
+            'Confirmação explícita de que o alvo pertence exclusivamente à rede local de treino.',
           ],
           code: {
-            title: 'Lançar Alvo de Treino Isolado e Verificar Telemetria do Runner (Bash)',
+            title: 'Execução em Rede Isolada, Monitorização e Teardown Seguro (Bash)',
             language: 'bash',
             explanation:
-              'Cria uma instância efémera de teste (`bkimminich/juice-shop`) ligada à rede do laboratório e acompanha em tempo real os intents executados pelo runner.',
-            code: `# 1. Subir alvo de laboratório autorizado (OWASP Juice Shop) na rede interna do Docker
+              'Cria uma rede isolada sem saída para a Internet (`--internal`), inicia o alvo de treino, monitoriza o ciclo do `artex-runner` e limpa tudo no fim.',
+            code: `# 1. Subir alvo de treino autorizado na rede interna da stack (sem exposição externa)
 docker run -d --name lab-juice-shop --network artex-lab_default bkimminich/juice-shop
 
-# 2. Na UI Web (http://localhost:8787), crie uma Task com alvo: http://lab-juice-shop:3000
-#    Objetivo: "Mapear endpoints da aplicacao web e verificar headers e rotas expostas"
+# 2. Na UI Web (http://127.0.0.1:8787), criar campanha com alvo estrito:
+#    Alvo: http://lab-juice-shop:3000
+#    Objetivo: "Mapear rotas HTTP e analisar cabeçalhos de segurança da aplicação"
 
-# 3. Acompanhar execução dos Workers e chamadas registadas pelo Runner
-docker compose logs -f --tail=40 artex-runner`,
+# 3. Monitorizar workers, intents e evidências MITM em tempo real
+docker compose logs -f --tail=40 artex-runner
+docker ps --filter "name=artex"
+
+# 4. Limpeza / Teardown completo ao terminar a sessão de laboratório
+docker rm -f lab-juice-shop
+docker compose down -v`,
           },
           howToRun: [
-            'Arranque o contentor `lab-juice-shop` ligado à rede interna do `artex-lab`.',
-            'Na consola web (`http://localhost:8787`), crie uma nova tarefa apontando estritamente para `http://lab-juice-shop:3000`.',
-            'Observe na UI a construção progressiva dos nós no *Asset Graph* e inspecione os logs do `artex-runner`.',
-            'No final do teste, remova o alvo efémero com `docker rm -f lab-juice-shop`.',
+            'Arranque `lab-juice-shop` apenas na rede interna Docker (note que não usamos `-p 3000:3000` para não expor na rede física).',
+            'Na UI web (`http://127.0.0.1:8787`), crie a tarefa apontada a `http://lab-juice-shop:3000` e observe o preenchimento progressivo do *Asset Graph* e *Exploration Graph*.',
+            'Use `docker compose logs -f artex-runner` para ver cada `intent` reclamado e `docker ps` para observar os contentores efémeros `artex-worker` a nascer e terminar.',
+            'No final, execute o bloco 4 (`docker rm -f` e `docker compose down -v`) para apagar volumes temporários e alvos de treino.',
           ],
-          expectedOutput: `artex-runner-1 | [planner] decomposed goal into 3 initial intents
-artex-runner-1 | [worker-01] claimed intent=http_fingerprint target=http://lab-juice-shop:3000
-artex-runner-1 | [asset-graph] added service=http port=3000 endpoints=14
-artex-runner-1 | [exploration-graph] evidence_id=mitm-0042 recorded (200 OK /rest/admin/application-version)`,
+          expectedOutput: `artex-runner-1 | [goals] scoped target=http://lab-juice-shop:3000
+artex-runner-1 | [planner] clean-context cycle #1 -> queued 3 intents
+artex-runner-1 | [worker-01] claimed intent=http_fingerprint container=artex-worker-9c12
+artex-runner-1 | [asset-graph] updated nodes=15 (http:3000)
+artex-runner-1 | [exploration-graph] verified finding with MITM proof_id=mitm-0042`,
           verificationCriteria: [
-            'O *Asset Graph* apresenta serviços e endpoints descobertos apenas no alvo `lab-juice-shop:3000`.',
-            'Cada descoberta no *Exploration Graph* possui tráfego HTTP correspondente gravado pelo proxy MITM.',
+            'O *Asset Graph* apresenta serviços e endpoints pertencentes exclusivamente a `lab-juice-shop:3000`.',
+            'Cada descoberta marcada como verificada apresenta pedido e resposta HTTP brutos associados pelo proxy MITM.',
+            'Após `docker compose down -v`, não permanecem contentores de treino nem workers ativos (`docker ps`).',
           ],
         },
       ],

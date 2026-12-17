@@ -192,6 +192,19 @@ export interface ModuleToolCountermeasure {
   description: string;
 }
 
+export interface ModuleToolLabProfile {
+  name: string;
+  specs: string;
+  networkIsolation: string;
+}
+
+export interface ModuleToolLabRequirements {
+  title: string;
+  summary: string;
+  profiles: ModuleToolLabProfile[];
+  checklist: string[];
+}
+
 export interface ModuleToolDoc {
   id: string;
   name: string;
@@ -200,6 +213,7 @@ export interface ModuleToolDoc {
   badge?: string;
   whatIsIt: string;
   overviewParagraphs: string[];
+  labRequirements?: ModuleToolLabRequirements;
   architectureDiagramId?: DiagramId;
   howItWorks: ModuleToolComponent[];
   comparisonTable?: ComparisonTable;

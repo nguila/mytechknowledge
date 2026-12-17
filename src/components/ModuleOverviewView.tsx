@@ -937,6 +937,56 @@ export function ModuleOverviewView({
                 <ArchitectureDiagram diagramId={tool.architectureDiagramId} />
               )}
 
+              {/* Configuração e Requisitos do Laboratório */}
+              {tool.labRequirements && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center gap-2">
+                    <Laptop className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                    <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      {tool.labRequirements.title}
+                    </h4>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {tool.labRequirements.summary}
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    {tool.labRequirements.profiles.map((prof) => (
+                      <div
+                        key={prof.name}
+                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                      >
+                        <div className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                          {prof.name}
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                          <strong className="font-semibold text-slate-900 dark:text-white">Hardware / Stack: </strong>
+                          {prof.specs}
+                        </p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-blue-800 dark:text-blue-300">
+                          <strong className="font-semibold">Rede &amp; Isolamento: </strong>
+                          {prof.networkIsolation}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                    <div className="text-xs font-semibold text-blue-900 dark:text-blue-300">
+                      Checklist Obrigatória de Segurança do Laboratório
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {tool.labRequirements.checklist.map((item, cIdx) => (
+                        <li key={cIdx} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
               {/* Como Funciona (Mecanismos Internos) */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center gap-2">
