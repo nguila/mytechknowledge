@@ -100,7 +100,8 @@ export type DiagramId =
   | 'm365-defender-entra-intune'
   | 'entra-zero-trust-pim'
   | 'vuln-tvm-pentest-cycle'
-  | 'bcdr-clean-room-recovery';
+  | 'bcdr-clean-room-recovery'
+  | 'ai-agentic-mcp-threats';
 
 export interface ChapterContent {
   id: string;

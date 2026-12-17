@@ -182,6 +182,10 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Recuperação Resiliente Pós-Incidente: AD Forest Recovery, Backup Imutável & Clean Room',
     caption: 'Fluxo isolado de recuperação pós-ransomware: análise forense, restauro de cópias imutáveis WORM em Clean Room validado por EDR antes de reconectar à produção.',
   },
+  'ai-agentic-mcp-threats': {
+    title: 'Segurança de Agentes IA & MCP (Model Context Protocol): Ameaças vs. Controlos',
+    caption: 'Defesa Zero-Trust para agentes autónomos: validação de Tool Poisoning MCP, isolamento de memória persistente, bloqueio de Slopsquatting e aprovação Human-in-the-Loop.',
+  },
 };
 
 function BoxNode({
@@ -1533,6 +1537,36 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={198} y1={142} x2={246} y2={69} label="WORM" />
           <Arrow x1={490} y1={125} x2={538} y2={75} label="Limpo" />
           <Arrow x1={635} y1={102} x2={635} y2={114} dashed />
+        </svg>
+      );
+
+    case 'ai-agentic-mcp-threats':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="VETORES AGÊNTICOS & SUPPLY CHAIN" />
+          <BoxNode x={30} y={46} w={190} h={46} title="MCP Tool Poisoning" sub="Schemas Ocultos · Rug Pull" variant="accent" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Memory Poisoning & CoT" sub="Persistência · ASCII Smuggling" variant="neutral" />
+          <BoxNode x={30} y={158} w={190} h={42} title="Slopsquatting & Pickle RCE" sub="Pacotes Alucinados · .pkl" variant="muted" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="CONTROLO ZERO-TRUST & GATEWAY" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Llama Guard 3 / LLM Guard" sub="Input/Output + Unicode Filter" variant="primary" />
+          <BoxNode x={270} y={102} w={220} h={46} title="MCP Proxy & Allowlist Hash" sub="Pinning Ferramentas · OAuth Scope" variant="primary" />
+          <BoxNode x={270} y={158} w={220} h={42} title="ModelScan + Safetensors" sub="Bloqueio PyPI Falso & AIBOM" variant="accent" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="EXECUÇÃO & EVALSEC CONTÍNUO" />
+          <BoxNode x={540} y={46} w={190} h={52} title="Sandbox + Human Approval" sub="MicroVM · Ações Críticas HITL" variant="neutral" />
+          <BoxNode x={540} y={110} w={190} h={46} title="PyRIT · Promptfoo · Garak" sub="Red Teaming Agêntico CI/CD" variant="primary" />
+          <BoxNode x={540} y={164} w={190} h={36} title="AI-SPM & SIEM Audit Logs" sub="Defender AI-SPM · EU AI Act" variant="muted" />
+
+          <Arrow x1={220} y1={69} x2={268} y2={69} label="Filtro" />
+          <Arrow x1={220} y1={125} x2={268} y2={125} />
+          <Arrow x1={490} y1={125} x2={538} y2={72} label="Least Priv" />
+          <Arrow x1={635} y1={156} x2={635} y2={162} dashed />
         </svg>
       );
   }
