@@ -190,6 +190,46 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     title: 'Arquitetura ARTEX (Planner-Worker + Dual-Graph) & Contramedidas Blue Team',
     caption: 'Ciclo fechado do ARTEX (Go + Next.js + PostgreSQL): Planner gera intents para Workers com MITM Proxy e Ollama/LLM, atualizando Asset Graph & Exploration Graph, face a deteção comportamental e deception (ArtexPot).',
   },
+  'detection-lifecycle-dac': {
+    title: 'Ciclo de Vida de Deteção & Detection-as-Code (DaC)',
+    caption: 'Fluxo contínuo de Engenharia de Deteção: Hipótese CTI/IR -> Regra Sigma/YAML em Git -> Validação & Replay em CI/CD -> Deploy Multi-SIEM -> Tuning, KPIs (FPR/MTTD) e Purple Teaming.',
+  },
+  'mitre-siem-telemetry': {
+    title: 'Pipeline de Telemetria, Normalização OCSF/ASIM & Cobertura MITRE ATT&CK',
+    caption: 'Recolha de fontes (Windows/AD/Entra, EDR, Rede/DNS/VPN), normalização de schema, correlação SIEM / Risk-Based Alerting (RBA) e análise contínua de lacunas MITRE ATT&CK.',
+  },
+  'ai-product-hub-platform': {
+    title: 'Arquitetura End-to-End de AI Products & Frameworks Reutilizáveis do Hub',
+    caption: 'Stack unificada ligando UI Full Stack (SSE Streaming), BFF/API Gateway corporativo e frameworks partilhadas do Hub (Inferência/Serving, Agentes, Avaliação, Guardrails e Sistemas Corporativos).',
+  },
+  'ai-first-engineering-loop': {
+    title: 'Excelência de Engenharia, Qualidade Contínua & Ciclo AI-First Engineering',
+    caption: 'Engenharia aplicada a AI: código tipado, CI/CD com Eval Gates, observabilidade OpenTelemetry, segurança e desenvolvimento assistido por IA para máxima replicabilidade.',
+  },
+  'n8n-automation-architecture': {
+    title: 'Arquitetura Enterprise n8n Self-Hosted (Queue Mode, Credenciais & Error Workflows)',
+    caption: 'Orquestração resiliente: Webhooks HMAC e Cron Triggers alimentam instância Main + fila Redis (Bull) + Workers escaláveis, PostgreSQL encriptado e workflows globais de erro.',
+  },
+  'soar-cyber-automation-flow': {
+    title: 'Orquestração SOAR & Automatismos em Cibersegurança (n8n / Shuffle + CTI + HITL)',
+    caption: 'Fluxo de resposta automatizada: Alerta SIEM/EDR/Phishing -> Normalização & Deduplicação -> Enriquecimento CTI (VT/AbuseIPDB/MISP) -> Decisão Risco + Aprovação HITL -> Contenção IAM/Firewall.',
+  },
+  'mlops-lifecycle-pipeline': {
+    title: 'Ciclo Completo MLOps (CI / CD / CT): Código + Dados + Modelo',
+    caption: 'Automação contínua unindo versionamento Git + DVC/LakeFS, Training Pipeline + Experiment Tracking (MLflow), Quality Gates no Model Registry, Canary Serving e Retreino Automático (CT).',
+  },
+  'mlops-feature-serving-drift': {
+    title: 'Feature Store (Offline/Online), Model Serving Multi-Estratégia & Deteção de Drift',
+    caption: 'Garantia contra Training-Serving Skew: Feature Store alimenta treino batch e inferência em milissegundos (Redis), enquanto monitores PSI/KS detetam Data/Concept Drift acionando retreino.',
+  },
+  'agent-soc-multiagent-arch': {
+    title: 'Arquitetura Multi-Agente do AI SOC Analyst (Triagem, Investigação & Contenção HITL)',
+    caption: 'Orquestrador de agentes especializados com acesso MCP Read-Only a SIEM/EDR/IAM/CTI: gera hipóteses, executa pivots seguros e emite veredictos calibrados com aprovação humana para contenção.',
+  },
+  'agent-soc-security-eval': {
+    title: 'Defesa Adversarial (Anti-Log Poisoning) & Avaliação Contínua do Agente SOC',
+    caption: 'Sanitização de telemetria não confiável contra Indirect Prompt Injection, guardrail AST para Text-to-KQL e benchmark contínuo sobre Golden Incidents com tolerância zero a Falsos Negativos.',
+  },
 };
 
 function BoxNode({
@@ -1605,6 +1645,343 @@ function renderDiagramSvg(id: DiagramId) {
           <Arrow x1={492} y1={115} x2={540} y2={70} label="HTTP/Scan" />
           <Arrow x1={492} y1={128} x2={540} y2={128} label="Decoy" />
           <Arrow x1={636} y1={150} x2={636} y2={158} />
+        </svg>
+      );
+
+    case 'detection-lifecycle-dac':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="1. DESIGN & CÓDIGO (GIT)" />
+          <BoxNode x={30} y={46} w={190} h={46} title="CTI · IR Lessons · Purple Team" sub="Hipótese · TTPs MITRE ATT&CK" variant="neutral" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Regra Sigma / KQL / YARA-L" sub="Schema + Runbook + PR Review" variant="primary" />
+          <BoxNode x={30} y={158} w={190} h={40} title="Requisitos de Telemetria" sub="Validar Campos & Logs Fonte" variant="muted" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="2. CI/CD TESTES & DEPLOY MULTI-SIEM" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Linter + Transpilação CI" sub="sigma-cli -> KQL / SPL / YARA-L" variant="primary" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Replay & Atomic Validation" sub="Testar TP vs. Benigno (Zero FP)" variant="accent" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Deploy Staging -> Produção" sub="Sentinel · SecOps · Splunk · XSIAM" variant="neutral" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="3. TUNING & MELHORIA CONTÍNUA" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Triagem SOC & Tuning FP" sub="Exclusões Cirúrgicas · RBA" variant="primary" />
+          <BoxNode x={540} y={102} w={190} h={46} title="KPIs: FPR · TPR · MTTD" sub="Alert-to-Incident Ratio" variant="neutral" />
+          <BoxNode x={540} y={158} w={190} h={40} title="MITRE Gap Analysis" sub="Fechar Lacunas & Novo Ciclo" variant="accent" />
+
+          <Arrow x1={125} y1={92} x2={125} y2={100} />
+          <Arrow x1={220} y1={125} x2={268} y2={69} label="PR Merge" />
+          <Arrow x1={380} y1={92} x2={380} y2={100} />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={178} x2={538} y2={69} label="Deploy" />
+          <Arrow x1={635} y1={92} x2={635} y2={100} />
+          <Arrow x1={635} y1={148} x2={635} y2={156} />
+        </svg>
+      );
+
+    case 'mitre-siem-telemetry':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="FONTES DE TELEMETRIA" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Windows · AD · Entra ID" sub="4624/4688/4769 · Sysmon · SigninLogs" variant="primary" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Rede, Firewall, DNS & VPN" sub="TCP/IP · HTTP/TLS · Zeek · Proxy" variant="neutral" />
+          <BoxNode x={30} y={158} w={190} h={40} title="EDR, Cloud & Aplicações" sub="MDE · Falcon · AWS/Azure Audit" variant="muted" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="NORMALIZAÇÃO & MOTOR SIEM" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Ingestão & Schemas Comuns" sub="OCSF · ASIM · CIM · Health Check" variant="neutral" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Correlação Comportamental" sub="KQL · YARA-L · SPL · AQL · XQL" variant="primary" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Risk-Based Alerting (RBA)" sub="Agregação Multi-Sinal (Anti-Fadiga)" variant="accent" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="COBERTURA & OPERAÇÃO SOC" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Matriz MITRE ATT&CK" sub="Táticas, Técnicas & Gap Scoring" variant="primary" />
+          <BoxNode x={540} y={102} w={190} h={46} title="Incidentes Alta Fidelidade" sub="Contexto Enriquecido + Playbooks" variant="neutral" />
+          <BoxNode x={540} y={158} w={190} h={40} title="Threat Hunting & Purple" sub="Atomic Red Team · Emulação TTP" variant="muted" />
+
+          <Arrow x1={220} y1={69} x2={268} y2={69} />
+          <Arrow x1={220} y1={125} x2={268} y2={69} dashed />
+          <Arrow x1={380} y1={92} x2={380} y2={100} />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={125} x2={538} y2={69} label="Map TTP" />
+          <Arrow x1={490} y1={178} x2={538} y2={125} label="Alert" />
+          <Arrow x1={635} y1={148} x2={635} y2={156} dashed />
+        </svg>
+      );
+
+    case 'ai-product-hub-platform':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={200} label="FULL STACK AI PRODUCT (E2E)" />
+          <BoxNode x={30} y={46} w={168} h={46} title="Frontend React / Next" sub="SSE Streaming · Citations UI" variant="neutral" />
+          <BoxNode x={30} y={102} w={168} h={46} title="BFF & API Corporativa" sub="OIDC / RBAC · Rate Limit" variant="primary" />
+          <BoxNode x={30} y={158} w={168} h={42} title="Async Workers & Queues" sub="Jobs Longos · Estado Persistente" variant="muted" />
+
+          <GroupBox x={234} y={16} w={278} h={200} label="FRAMEWORKS INTERNAS DO HUB (REUTILIZÁVEIS)" />
+          <BoxNode x={248} y={46} w={122} h={46} title="Inference / Serving" sub="vLLM · Router · Cache" variant="primary" />
+          <BoxNode x={378} y={46} w={120} h={46} title="Agent Framework" sub="State Graph · Tools" variant="accent" />
+          <BoxNode x={248} y={102} w={122} h={46} title="Eval & Guardrails" sub="LLM-Judge · PII / Safety" variant="accent" />
+          <BoxNode x={378} y={102} w={120} h={46} title="RAG & Connectors" sub="Chunking · ACL Filter" variant="neutral" />
+          <BoxNode x={248} y={158} w={250} h={42} title="Hub SDK · Contratos Tipados & Prompt Registry" sub="SemVer · Fallback · Circuit Breaker · OpenTelemetry" variant="primary" />
+
+          <GroupBox x={534} y={16} w={210} h={200} label="MODELOS, DADOS & ENTERPRISE" />
+          <BoxNode x={548} y={46} w={182} h={46} title="Model Providers / GPU" sub="APIs Externas + Self-Hosted" variant="neutral" />
+          <BoxNode x={548} y={102} w={182} h={46} title="Sistemas Corporativos" sub="ERP · CRM · IAM · Vector DB" variant="muted" />
+          <BoxNode x={548} y={158} w={182} h={42} title="Observabilidade & Custos" sub="TTFT · Latência p95 · Tokens/Tenant" variant="accent" />
+
+          <Arrow x1={114} y1={92} x2={114} y2={100} />
+          <Arrow x1={198} y1={125} x2={246} y2={69} label="SDK" />
+          <Arrow x1={198} y1={179} x2={246} y2={179} dashed />
+          <Arrow x1={500} y1={69} x2={546} y2={69} label="Serving" />
+          <Arrow x1={500} y1={125} x2={546} y2={125} label="RAG/API" />
+          <Arrow x1={500} y1={179} x2={546} y2={179} label="OTel" dashed />
+        </svg>
+      );
+
+    case 'ai-first-engineering-loop':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="1. AI-FIRST DEVELOPMENT" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Spec-Driven & Rules" sub="AGENTS.md · Contexto · RFCs" variant="primary" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Coding Agents & Templates" sub="Scaffolding · Golden Paths" variant="accent" />
+          <BoxNode x={30} y={158} w={190} h={40} title="Componentes Hub (InnerSource)" sub="Reutilização Zero-Boilerplate" variant="neutral" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="2. EXCELÊNCIA & QUALITY GATES (CI)" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Testes Unitários & Contrato" sub="Mocks Determinísticos · Schema" variant="neutral" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Eval Regression Gate" sub="Golden Dataset · Groundedness" variant="primary" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Segurança & Red Team Auto" sub="Anti-Injection · PII · Secrets" variant="accent" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="3. PRODUÇÃO & EVOLUÇÃO HUB" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Serving Resiliente & Fallback" sub="Timeouts · Circuit Breaker · Budget" variant="primary" />
+          <BoxNode x={540} y={102} w={190} h={46} title="Telemetria OTel + Feedback" sub="Custo · Latência · Drift" variant="neutral" />
+          <BoxNode x={540} y={158} w={190} h={40} title="Evolução Frameworks Hub" sub="SemVer · DORA · Replicabilidade" variant="muted" />
+
+          <Arrow x1={125} y1={92} x2={125} y2={100} />
+          <Arrow x1={220} y1={125} x2={268} y2={69} label="PR" />
+          <Arrow x1={380} y1={92} x2={380} y2={100} />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={125} x2={538} y2={69} label="Release" />
+          <Arrow x1={635} y1={92} x2={635} y2={100} />
+          <Arrow x1={635} y1={148} x2={635} y2={156} dashed />
+        </svg>
+      );
+
+    case 'n8n-automation-architecture':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={196} label="1. TRIGGERS & SEGURANÇA" />
+          <BoxNode x={30} y={46} w={168} h={46} title="Webhook + Reverse Proxy" sub="TLS · Assinatura HMAC" variant="primary" />
+          <BoxNode x={30} y={102} w={168} h={46} title="Schedule / Event Triggers" sub="Cron · IMAP · Kafka · Jira" variant="neutral" />
+          <BoxNode x={30} y={158} w={168} h={40} title="n8n Main (UI + Scheduler)" sub="Enfileira Jobs sem Bloquear" variant="accent" />
+
+          <GroupBox x={234} y={16} w={268} h={196} label="2. QUEUE MODE & PERSISTÊNCIA" />
+          <BoxNode x={248} y={46} w={116} h={46} title="Redis Queue" sub="BullMQ · Retries" variant="primary" />
+          <BoxNode x={372} y={46} w={116} h={46} title="PostgreSQL" sub="Credenciais AES256" variant="neutral" />
+          <BoxNode x={248} y={102} w={240} h={46} title="Pool de Workers (N8N_EXECUTIONS)" sub="Execução Paralela · Code Nodes JS/Py" variant="accent" />
+          <BoxNode x={248} y={158} w={240} h={40} title="Global Error Workflow & GitOps" sub="DLQ · Alertas · Backup JSON Git" variant="muted" />
+
+          <GroupBox x={524} y={16} w={220} h={196} label="3. SISTEMAS & AI WORKFLOWS" />
+          <BoxNode x={538} y={46} w={192} h={46} title="Trabalho: M365 · ERP · CRM" sub="Onboarding · Faturas · Slack" variant="neutral" />
+          <BoxNode x={538} y={102} w={192} h={46} title="SecOps: SIEM · EDR · CTI" sub="Triagem · Enriquecimento · Jira" variant="primary" />
+          <BoxNode x={538} y={158} w={192} h={40} title="AI Agent + Structured Output" sub="LLM Triagem · Guardrails" variant="accent" />
+
+          <Arrow x1={114} y1={92} x2={114} y2={100} dashed />
+          <Arrow x1={114} y1={148} x2={114} y2={156} />
+          <Arrow x1={198} y1={178} x2={246} y2={69} label="Push" />
+          <Arrow x1={306} y1={92} x2={306} y2={100} />
+          <Arrow x1={430} y1={92} x2={430} y2={100} dashed />
+          <Arrow x1={488} y1={125} x2={536} y2={69} label="API" />
+          <Arrow x1={488} y1={125} x2={536} y2={125} label="SOAR" />
+          <Arrow x1={488} y1={178} x2={536} y2={178} dashed />
+        </svg>
+      );
+
+    case 'soar-cyber-automation-flow':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={196} label="1. INGESTÃO & TRIAGEM" />
+          <BoxNode x={30} y={46} w={168} h={46} title="SIEM / EDR / Phishing Box" sub="Sentinel · Splunk · Defender" variant="neutral" />
+          <BoxNode x={30} y={102} w={168} h={46} title="Normalização & IoCs" sub="Extract IP · Hash · URL · User" variant="primary" />
+          <BoxNode x={30} y={158} w={168} h={40} title="Deduplicação & Cache" sub="Evita Tickets Repetidos" variant="muted" />
+
+          <GroupBox x={234} y={16} w={252} h={196} label="2. ENRIQUECIMENTO & DECISÃO" />
+          <BoxNode x={248} y={46} w={224} h={46} title="Multi-CTI APIs (Paralelo)" sub="VirusTotal · AbuseIPDB · MISP" variant="accent" />
+          <BoxNode x={248} y={102} w={224} h={46} title="Contexto IAM & CMDB" sub="Tier Ativo · Departamento · Risco" variant="neutral" />
+          <BoxNode x={248} y={158} w={224} h={40} title="Score Engine + Wait HITL" sub="Teams/Slack Aprovação 1-Clique" variant="primary" />
+
+          <GroupBox x={508} y={16} w={236} h={196} label="3. CONTENÇÃO & AUDITORIA" />
+          <BoxNode x={522} y={46} w={208} h={46} title="Contenção Orquestrada" sub="Revogar Entra · Isolar EDR · FW" variant="primary" />
+          <BoxNode x={522} y={102} w={208} h={46} title="Case Management & Jira" sub="TheHive · Ticket Enriquecido" variant="accent" />
+          <BoxNode x={522} y={158} w={208} h={40} title="Evidência Imutável ISO 27001" sub="Log Ações · MTTR Medido" variant="neutral" />
+
+          <Arrow x1={114} y1={92} x2={114} y2={100} />
+          <Arrow x1={114} y1={148} x2={114} y2={156} dashed />
+          <Arrow x1={198} y1={125} x2={246} y2={69} label="IoCs" />
+          <Arrow x1={360} y1={92} x2={360} y2={100} />
+          <Arrow x1={360} y1={148} x2={360} y2={156} />
+          <Arrow x1={472} y1={178} x2={520} y2={69} label="Aprova" />
+          <Arrow x1={472} y1={125} x2={520} y2={125} label="Caso" dashed />
+          <Arrow x1={626} y1={148} x2={626} y2={156} dashed />
+        </svg>
+      );
+
+    case 'mlops-lifecycle-pipeline':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="1. CI · DADOS & EXPERIMENTAÇÃO" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Git + DVC / LakeFS / Iceberg" sub="Código · Datasets Imutáveis" variant="neutral" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Pipeline Treino (Kubeflow/Airflow)" sub="Reprodutível · Hyperparam Optuna" variant="primary" />
+          <BoxNode x={30} y={158} w={190} h={40} title="Experiment Tracking (MLflow)" sub="Params · Métricas · Artefactos" variant="accent" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="2. CD · REGISTRY & QUALITY GATES" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Model Registry (@challenger)" sub="ONNX · Safetensors · Assinatura" variant="primary" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Quality, Bias & Latency Gates" sub="Champion vs Challenger · p95" variant="accent" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Promoção Segura (@champion)" sub="KServe · Triton · BentoML · vLLM" variant="neutral" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="3. CT · SERVING & RETREINO" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Canary / Shadow Deployment" sub="Rollback Automático SLA" variant="primary" />
+          <BoxNode x={540} y={102} w={190} h={46} title="Monitorização Drift & Perf" sub="PSI · KS · Delayed Labels" variant="neutral" />
+          <BoxNode x={540} y={158} w={190} h={40} title="Continuous Training Trigger" sub="Dispara Novo Ciclo se Drift" variant="muted" />
+
+          <Arrow x1={125} y1={92} x2={125} y2={100} />
+          <Arrow x1={125} y1={148} x2={125} y2={156} dashed />
+          <Arrow x1={220} y1={178} x2={268} y2={69} label="Regista" />
+          <Arrow x1={380} y1={92} x2={380} y2={100} />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={178} x2={538} y2={69} label="Deploy" />
+          <Arrow x1={635} y1={92} x2={635} y2={100} />
+          <Arrow x1={635} y1={148} x2={635} y2={156} dashed />
+        </svg>
+      );
+
+    case 'mlops-feature-serving-drift':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="FEATURE STORE (ZERO SKEW)" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Transformação Única (Feast)" sub="Mesma Lógica Treino & Serving" variant="primary" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Offline Store (Parquet/Iceberg)" sub="Point-in-Time Join Anti-Leakage" variant="neutral" />
+          <BoxNode x={30} y={158} w={190} h={40} title="Online Store (Redis / Dynamo)" sub="Lookup Real-Time (< 5 ms)" variant="accent" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="SERVING & ROUTING MULTI-MODO" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Batch Scoring (Spark / Ray)" sub="Campanhas · Scores Noturnos" variant="neutral" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Online API (Triton / KServe)" sub="gRPC/REST · Autoscaling GPU" variant="primary" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Shadow & Canary Router" sub="90% v1 Champion · 10% v2" variant="accent" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="OBSERVABILIDADE & DRIFT" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Data Drift (PSI / KS / JS)" sub="Desvio de Distribuição Inputs" variant="accent" />
+          <BoxNode x={540} y={102} w={190} h={46} title="Concept & Prediction Drift" sub="Queda F1/AUC com Ground Truth" variant="primary" />
+          <BoxNode x={540} y={158} w={190} h={40} title="ModelScan · Cards · FinOps" sub="Safetensors · ISO 42001 · GPU" variant="muted" />
+
+          <Arrow x1={125} y1={92} x2={125} y2={100} />
+          <Arrow x1={220} y1={178} x2={268} y2={125} label="Features" />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={125} x2={538} y2={69} label="Logs" />
+          <Arrow x1={490} y1={178} x2={538} y2={125} dashed />
+          <Arrow x1={635} y1={92} x2={635} y2={100} />
+        </svg>
+      );
+
+    case 'agent-soc-multiagent-arch':
+      return (
+        <svg viewBox="0 0 760 235" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={196} h={200} label="1. ALERTAS & ORQUESTRAÇÃO" />
+          <BoxNode x={30} y={46} w={168} h={46} title="Fila Alertas SIEM / EDR" sub="Sentinel · Splunk · Defender" variant="neutral" />
+          <BoxNode x={30} y={102} w={168} h={46} title="SOC Lead Orchestrator" sub="State Graph · Budget & Max Steps" variant="primary" />
+          <BoxNode x={30} y={158} w={168} h={42} title="Memória Episódica SOC" sub="Casos Anteriores · CMDB Tier" variant="muted" />
+
+          <GroupBox x={234} y={16} w={278} h={200} label="2. AGENTES ESPECIALIZADOS & MCP READ-ONLY" />
+          <BoxNode x={248} y={46} w={122} h={46} title="Query Pivot Agent" sub="Text-to-KQL / SPL" variant="primary" />
+          <BoxNode x={378} y={46} w={120} h={46} title="CTI & RAG Agent" sub="MITRE · VT · MISP" variant="accent" />
+          <BoxNode x={248} y={102} w={122} h={46} title="Identity & Endpoint" sub="Entra ID · Process Tree" variant="neutral" />
+          <BoxNode x={378} y={102} w={120} h={46} title="Synthesizer Agent" sub="Timeline + Citações" variant="accent" />
+          <BoxNode x={248} y={158} w={250} h={42} title="MCP Tool Gateway (Read-Only + Schema Guard)" sub="Time-Window Limit · Sem Escrita Direta em Produção" variant="primary" />
+
+          <GroupBox x={534} y={16} w={210} h={200} label="3. VEREDICTO & CONTENÇÃO HITL" />
+          <BoxNode x={548} y={46} w={182} h={46} title="Confidence & Veredicto" sub="TP / BTP / FP + Score (0–1)" variant="accent" />
+          <BoxNode x={548} y={102} w={182} h={46} title="Analista SOC (HITL)" sub="Escala se Conf < 0.85 ou Crit" variant="primary" />
+          <BoxNode x={548} y={158} w={182} h={42} title="Playbook SOAR Aprovado" sub="Isolar Host · Revogar Sessão" variant="neutral" />
+
+          <Arrow x1={114} y1={92} x2={114} y2={100} />
+          <Arrow x1={114} y1={148} x2={114} y2={156} dashed />
+          <Arrow x1={198} y1={125} x2={246} y2={69} label="Plano" />
+          <Arrow x1={373} y1={148} x2={373} y2={156} />
+          <Arrow x1={500} y1={125} x2={546} y2={69} label="Dossiê" />
+          <Arrow x1={639} y1={92} x2={639} y2={100} />
+          <Arrow x1={639} y1={148} x2={639} y2={156} label="Aprova" />
+        </svg>
+      );
+
+    case 'agent-soc-security-eval':
+      return (
+        <svg viewBox="0 0 760 230" className="w-full h-auto" role="img" aria-label={DIAGRAM_META[id].title}>
+          <defs>
+            <marker id="tk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
+            </marker>
+          </defs>
+          <GroupBox x={16} y={16} w={218} h={196} label="1. PROTEÇÃO TELEMETRIA NÃO CONFIÁVEL" />
+          <BoxNode x={30} y={46} w={190} h={46} title="Logs Hostis (Log Poisoning)" sub="User-Agent · Process CLI · Email" variant="accent" />
+          <BoxNode x={30} y={102} w={190} h={46} title="Sanitizer + Data Delimiters" sub="Neutraliza Indirect Injection" variant="primary" />
+          <BoxNode x={30} y={158} w={190} h={40} title="Anti-Bypass Verdict Guard" sub="Proíbe Auto-Close por Texto" variant="neutral" />
+
+          <GroupBox x={256} y={16} w={248} h={196} label="2. EXECUÇÃO SEGURA & GROUNDING" />
+          <BoxNode x={270} y={46} w={220} h={46} title="Schema Grounding (ASIM/UDM)" sub="Injeta Tabelas & Colunas Reais" variant="neutral" />
+          <BoxNode x={270} y={102} w={220} h={46} title="Query AST / Regex Guardrail" sub="Max Lookback 7d · Zero Mutações" variant="primary" />
+          <BoxNode x={270} y={158} w={220} h={40} title="Citação Obrigatória LogID" sub="Cada Facto Liga a Evidência Real" variant="accent" />
+
+          <GroupBox x={526} y={16} w={218} h={196} label="3. EVALS & GOVERNANÇA SOC" />
+          <BoxNode x={540} y={46} w={190} h={46} title="Golden Incidents Benchmark" sub="Replay TP / FP Históricos" variant="primary" />
+          <BoxNode x={540} y={102} w={190} h={46} title="FNR Zero-Tolerance Gate" sub="Mede FNR · Precision · Custo" variant="accent" />
+          <BoxNode x={540} y={158} w={190} h={40} title="Shadow -> Co-Pilot -> Autónomo" sub="Auditoria ISO 27001 / EU AI Act" variant="muted" />
+
+          <Arrow x1={125} y1={92} x2={125} y2={100} />
+          <Arrow x1={125} y1={148} x2={125} y2={156} dashed />
+          <Arrow x1={220} y1={125} x2={268} y2={69} label="Seguro" />
+          <Arrow x1={380} y1={92} x2={380} y2={100} />
+          <Arrow x1={380} y1={148} x2={380} y2={156} />
+          <Arrow x1={490} y1={125} x2={538} y2={69} label="Traços" />
+          <Arrow x1={635} y1={92} x2={635} y2={100} />
+          <Arrow x1={635} y1={148} x2={635} y2={156} dashed />
         </svg>
       );
   }

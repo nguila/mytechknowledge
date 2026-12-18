@@ -248,4 +248,69 @@ export const MODERN_PRACTICE_BY_MODULE: Record<string, ModernPracticeSummary> = 
       'Fazer indexing de documentos confidenciais num Vector DB partilhado sem respeitar as ACLs do utilizador que pergunta.',
     ],
   },
+  'detection-engineering': {
+    dayToDayContext:
+      'Equipas modernas de Detection Engineering tratam regras como software (Detection-as-Code em Git com Sigma/pySigma e testes em CI), gerem cobertura ponderada por qualidade real de telemetria no MITRE ATT&CK, operam múltiplos SIEMs (Sentinel, Google SecOps, Splunk ES, XSIAM, CrowdStrike Next-Gen SIEM) com Risk-Based Alerting (RBA) para eliminar fadiga de alertas e colaboram semanalmente com SOC, Threat Hunters, DFIR e Red Teams.',
+    modernTrends: [
+      'Detection-as-Code (DaC) obrigatório com validação automática de metadados MITRE, unit tests positivos/negativos e transpilação multi-SIEM.',
+      'Adoção de modelos comuns de telemetria (OCSF / ASIM / UDM) e monitorização proativa de fontes silenciosas e atrasos de ingestão.',
+      'Risk-Based Alerting (RBA) e correlação comportamental híbrida (AD Kerberos/DCSync + Entra ID AiTM/OAuth + DNS/JA4) reduzindo ruído em > 70%.',
+    ],
+    commonPitfalls: [
+      'Criar exclusões amplas por conta ou host para calar falsos positivos, abrindo atalhos cegos triviais para atacantes.',
+      'Pintar técnicas de verde no MITRE ATT&CK sem validar se a telemetria real chega a 100% dos ativos nem testar com Atomic Red Team.',
+    ],
+  },
+  'ai-products-engineering-hub': {
+    dayToDayContext:
+      'Equipas de AI Engineering em Hubs internos combinam engenharia Full Stack end-to-end (SSE streaming, BFFs OIDC/OBO, pgvector hybrid search) com plataformas partilhadas (AI Router com fallback, frameworks de agentes determinísticos, Prompt Registry SemVer e Eval Regression Gates em CI), aplicando rigor de Engenharia de Software e AI-First Engineering (AGENTS.md, Golden Paths) para acelerar múltiplos produtos com segurança e observabilidade.',
+    modernTrends: [
+      'Eval-Driven Development & Eval Gates em CI/CD bloqueando regressões de Faithfulness, JSON Schema compliance ou custo antes de chegar a produção.',
+      'AI Gateways / Routers corporativos com tiered routing (modelos rápidos vs. frontier), semantic caching, token budgets e OpenTelemetry GenAI traces.',
+      'AI-First Engineering estruturado com especificações claras, `AGENTS.md` e templates Golden Path multiplicando produtividade sem acumular código duplicado.',
+    ],
+    commonPitfalls: [
+      'Reimplementar clientes LLM, chunking e guardrails em cada novo produto em vez de evoluir frameworks reutilizáveis no Hub.',
+      'Usar coding agents sem regras arquiteturais (`AGENTS.md`) nem testes determinísticos, gerando dívida técnica e regressões silenciosas.',
+    ],
+  },
+  'automacao-n8n-soar-workflows': {
+    dayToDayContext:
+      'Equipas modernas de Engenharia, IT Ops e SecOps usam plataformas self-hosted como n8n em Queue Mode (ou Shuffle/Windmill/Power Automate) para eliminar trabalho repetitivo em onboarding (JML), triagem de pedidos/faturas e playbooks SOAR: normalizam alertas SIEM, enriquecem IoCs automaticamente com VirusTotal/AbuseIPDB/MISP e aplicam aprovações Human-in-the-Loop em 1 clique no Teams/Slack antes de contenções críticas.',
+    modernTrends: [
+      'Adoção crescente de n8n self-hosted como alternativa ágil e privada aos SOARs proprietários pesados e iPaaS SaaS cobrados por tarefa.',
+      'AI Workflows com Structured Output (JSON Schema) e delimitadores anti-Indirect Prompt Injection para triagem de emails, tickets e resumos SOC.',
+      'GitOps de automatismos (exportação contínua de workflows JSON, Error Workflows globais, idempotência e métricas Prometheus).',
+    ],
+    commonPitfalls: [
+      'Expor webhooks sem validação HMAC-SHA256 ou deixar nós de HTTP Request abertos a SSRF contra redes internas e cloud metadata.',
+      'Automatizar contenção (bloqueio IP / isolamento EDR) sem allowlist nem proteção explícita para contas Break-Glass e ativos Tier 0.',
+    ],
+  },
+  'mlops-engenharia-ml-producao': {
+    dayToDayContext:
+      'Equipas modernas de MLOps operam pipelines reprodutíveis CI/CD/CT com MLflow (Tracking + Aliases `@champion`/`@challenger`), DVC/Iceberg para versionamento de dados, Feature Stores (Feast) eliminando Training-Serving Skew, serving eficiente em Triton/KServe/BentoML/vLLM com Shadow/Canary rollouts e monitorização contínua de Data/Concept Drift (PSI, KS, Evidently) garantindo segurança (Safetensors/ModelScan) e conformidade ISO 42001 / EU AI Act.',
+    modernTrends: [
+      'Substituição de formatos `.pkl` inseguros por ONNX e Safetensors auditados via ModelScan e acompanhados de AIBOM (CycloneDX).',
+      'Convergência MLOps + LLMOps: a mesma plataforma gere modelos preditivos tabulares e pipelines RAG/LoRA com Eval Gates e OpenTelemetry.',
+      'FinOps GPU ativo com Spot Instances para treino, quantização FP8/4-bit, Multi-LoRA serving e autoscale-to-zero em ambientes de não-produção.',
+    ],
+    commonPitfalls: [
+      'Deixar lógica de transformação de features fora do artefacto do modelo/Feature Store, criando Training-Serving Skew silencioso em produção.',
+      'Fazer Continuous Training automático sem validar primeiro se o drift veio de falha de ETL (null spikes / schema break) e sem Quality Gate Champion vs. Challenger.',
+    ],
+  },
+  'agent-soc-inteligencia-artificial': {
+    dayToDayContext:
+      'SOCs modernos combinam Agentes de IA em arquitetura Supervisor + Especialistas (Phishing, Identidade, EDR, Intel) ligados via servidores MCP Read-Only a SIEMs (Sentinel, Splunk, Elastic) e EDRs, automatizando triagem Tier 1, investigação paralela e Text-to-KQL/SPL validado por Schema Grounding, enquanto preservam contenção crítica sob aprovação Human-in-the-Loop (HITL) e testes contínuos em Golden Datasets.',
+    modernTrends: [
+      'Adoção de Model Context Protocol (MCP) com servidores estritamente Read-Only, allowlists de queries e sanitização anti-Indirect Prompt Injection em logs.',
+      'Text-to-KQL/SPL com validação AST, Schema Grounding e Query Budget Gate antes de executar pesquisas em SIEMs de produção.',
+      'Avaliação contínua com Golden Incidents (FNR = 0% obrigatório, Precision@Verdict e custo/latência por alerta) para promoção Shadow -> Co-Pilot -> Autonomia Condicional.',
+    ],
+    commonPitfalls: [
+      'Injetar campos brutos não sanitizados de User-Agent, emails ou processos directamente no prompt do agente, permitindo Log Poisoning e falsos encerramentos.',
+      'Conceder permissões de escrita/contenção autónoma ao agente sem aprovação humana explícita nem proteção de contas Break-Glass e ativos Tier 0.',
+    ],
+  },
 };

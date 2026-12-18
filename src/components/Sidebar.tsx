@@ -218,6 +218,27 @@ export function Sidebar({
                         </button>
                       </li>
                     )}
+                    {mod.toolsGuide && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectModule(mod.id, 'tools');
+                            onCloseMobile();
+                          }}
+                          className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                            isModuleActive && activeModuleTab === 'tools'
+                              ? 'bg-amber-50 font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                              : 'text-amber-800 hover:bg-amber-50/70 dark:text-amber-400 dark:hover:bg-amber-950/30'
+                          }`}
+                        >
+                          <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            Ferramentas ({mod.toolsGuide.tools.map((t) => t.name).join(' · ')})
+                          </span>
+                        </button>
+                      </li>
+                    )}
                     {mod.chapters.map((ch) => {
                       const isChapterActive = activeChapterId === ch.id;
                       const isChapterExpanded = Boolean(expandedChapters[ch.id]);

@@ -4,9 +4,12 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
+  FolderKanban,
   Info,
+  Terminal,
+  Wrench,
 } from 'lucide-react';
-import { ChapterContent, ModuleData } from '../types/knowledge';
+import { ChapterContent, ModuleData, ModuleTab } from '../types/knowledge';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { CodeBlock } from './CodeBlock';
 
@@ -16,6 +19,7 @@ interface ChapterReaderViewProps {
   onBackToDashboard: () => void;
   onBackToModule: () => void;
   onSelectChapter: (chapterId: string) => void;
+  onOpenModuleTab?: (tab: ModuleTab) => void;
 }
 
 export function ChapterReaderView({
@@ -24,6 +28,7 @@ export function ChapterReaderView({
   onBackToDashboard,
   onBackToModule,
   onSelectChapter,
+  onOpenModuleTab,
 }: ChapterReaderViewProps) {
   const chapterIndex = module.chapters.findIndex((c) => c.id === chapter.id);
   const prevChapter = chapterIndex > 0 ? module.chapters[chapterIndex - 1] : null;
@@ -444,6 +449,53 @@ export function ChapterReaderView({
             </div>
           </section>
 
+          {/* Cartão: Praticar este tema agora (Ligação direta para Projetos Simples, Labs e Ferramentas) */}
+          {onOpenModuleTab && (module.projects?.length || module.setupGuide || module.toolsGuide) && (
+            <section className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+              <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                Aplicar na Prática · Módulo {module.number}
+              </div>
+              <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
+                Praticar este tema agora
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Passe da teoria à execução rápida com projetos de Primeiros Passos (15–30 min), guias passo a passo ou ferramentas profissionais do módulo.
+              </p>
+              <div className="mt-3.5 flex flex-wrap gap-2.5">
+                {module.projects && module.projects.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenModuleTab('projects')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                  >
+                    <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
+                    Projetos &amp; Primeiros Passos ({module.projects.length})
+                  </button>
+                )}
+                {module.setupGuide && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenModuleTab('setup')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3.5 py-2 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                  >
+                    <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                    Guia de Instalação &amp; Labs
+                  </button>
+                )}
+                {module.toolsGuide && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenModuleTab('tools')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3.5 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/50"
+                  >
+                    <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ferramentas ({module.toolsGuide.tools.map((t) => t.name).join(', ')})
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* Navegação Anterior / Próximo Capítulo */}
           <nav
             aria-label="Navegação entre capítulos"
@@ -499,23 +551,65 @@ export function ChapterReaderView({
 
         {/* Índice lateral direito (Table of Contents) */}
         <aside className="hidden xl:block">
-          <div className="sticky top-24 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-xs font-semibold text-slate-900 dark:text-white">
-              Neste Capítulo
+          <div className="sticky top-24 space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                Neste Capítulo
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {tocItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection(item.id)}
+                      className="w-full text-left text-xs leading-snug text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="mt-3 space-y-1.5">
-              {tocItems.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection(item.id)}
-                    className="w-full text-left text-xs leading-snug text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
-                  >
-                    {item.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
+
+            {onOpenModuleTab && (module.projects?.length || module.setupGuide || module.toolsGuide) && (
+              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Praticar este Módulo
+                </div>
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  {module.projects && module.projects.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenModuleTab('projects')}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                    >
+                      <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Projetos ({module.projects.length})</span>
+                    </button>
+                  )}
+                  {module.setupGuide && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenModuleTab('setup')}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30"
+                    >
+                      <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Instalar &amp; Labs</span>
+                    </button>
+                  )}
+                  {module.toolsGuide && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenModuleTab('tools')}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-amber-800 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/30"
+                    >
+                      <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Ferramentas</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </aside>
       </div>

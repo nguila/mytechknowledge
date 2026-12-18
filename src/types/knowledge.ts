@@ -102,7 +102,17 @@ export type DiagramId =
   | 'vuln-tvm-pentest-cycle'
   | 'bcdr-clean-room-recovery'
   | 'ai-agentic-mcp-threats'
-  | 'artex-agentic-pentest';
+  | 'artex-agentic-pentest'
+  | 'detection-lifecycle-dac'
+  | 'mitre-siem-telemetry'
+  | 'ai-product-hub-platform'
+  | 'ai-first-engineering-loop'
+  | 'n8n-automation-architecture'
+  | 'soar-cyber-automation-flow'
+  | 'mlops-lifecycle-pipeline'
+  | 'mlops-feature-serving-drift'
+  | 'agent-soc-multiagent-arch'
+  | 'agent-soc-security-eval';
 
 export interface ChapterContent {
   id: string;
@@ -230,7 +240,7 @@ export interface ModuleToolsGuide {
   tools: ModuleToolDoc[];
 }
 
-export type ProjectLevel = 'Iniciante' | 'Intermédio' | 'Avançado';
+export type ProjectLevel = 'Primeiros Passos' | 'Iniciante' | 'Intermédio' | 'Avançado';
 
 export interface ModuleProject {
   id: string;

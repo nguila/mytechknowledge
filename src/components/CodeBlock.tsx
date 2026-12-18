@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { CodeLanguage } from '../types/knowledge';
 
 interface CodeBlockProps {
@@ -7,6 +7,37 @@ interface CodeBlockProps {
   language: CodeLanguage;
   code: string;
   explanation?: string;
+}
+
+const LANGUAGE_EXTENSIONS: Record<CodeLanguage, string> = {
+  sql: 'sql',
+  yaml: 'yaml',
+  bash: 'sh',
+  powershell: 'ps1',
+  python: 'py',
+  java: 'java',
+  json: 'json',
+  properties: 'properties',
+  dockerfile: 'dockerfile',
+  hcl: 'tf',
+  promql: 'promql',
+  ini: 'ini',
+  text: 'txt',
+};
+
+function buildDownloadFilename(title: string, language: CodeLanguage): string {
+  const fileMatch = title.match(/([A-Za-z0-9_.-]+\.[A-Za-z0-9]{1,10})\b/);
+  if (fileMatch) return fileMatch[1];
+  if (language === 'dockerfile') return 'Dockerfile';
+  const slug = title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 42);
+  const ext = LANGUAGE_EXTENSIONS[language] || 'txt';
+  return `${slug || 'exemplo'}.${ext}`;
 }
 
 const LANGUAGE_LABELS: Record<CodeLanguage, string> = {
@@ -179,6 +210,7 @@ function tokenizeLine(line: string, language: CodeLanguage): ReactNode[] {
 
 export function CodeBlock({ title, language, code, explanation }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const lines = code.split('\n');
 
   const handleCopy = async () => {
@@ -189,6 +221,21 @@ export function CodeBlock({ title, language, code, explanation }: CodeBlockProps
     } catch {
       setCopied(false);
     }
+  };
+
+  const handleDownload = () => {
+    const filename = buildDownloadFilename(title, language);
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 1800);
   };
 
   return (
@@ -205,24 +252,44 @@ export function CodeBlock({ title, language, code, explanation }: CodeBlockProps
             {title}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          aria-label="Copiar código"
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              <span>Copiado</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Copiar</span>
-            </>
-          )}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            aria-label="Descarregar ficheiro de código"
+          >
+            {downloaded ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <span>Guardado</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Descarregar</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            aria-label="Copiar código"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <span>Copiado</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copiar</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto bg-slate-950 p-4 text-[13px] leading-6 text-slate-100">

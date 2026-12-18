@@ -32,6 +32,7 @@ export function DashboardView({
     (acc, mod) => acc + mod.chapters.reduce((cAcc, ch) => cAcc + ch.codeExamples.length, 0),
     0
   );
+  const totalProjects = MODULES.reduce((acc, mod) => acc + (mod.projects?.length ?? 0), 0);
 
   const visibleModules =
     selectedDomain === 'all'
@@ -49,11 +50,11 @@ export function DashboardView({
           Centro de Conhecimento Técnico
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-          Plataforma de consulta e estudo aprofundado concebida para preparação de provas de
-          conhecimentos técnicos em Arquiteturas de Dados, Engenharia de Dados, Sistemas
-          Distribuídos, Infraestrutura, Proteção de Dados, Continuidade de Negócio e
-          Desenvolvimento de Software — complementada pela área de preparação documental para
-          Entrevista de Avaliação de Competências na Administração Pública.
+          Plataforma prática e estruturada em Arquiteturas &amp; Engenharia de Dados, Streaming,
+          Cloud/Kubernetes, Proteção &amp; Continuidade, Cibersegurança, Detection Engineering,
+          Automação (n8n/SOAR), AI Engineering, MLOps e Agent SOC — com laboratórios locais,
+          guias de ferramentas, projetos desde Primeiros Passos a Avançado e preparação STAR para
+          Entrevista de Competências.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 tabular-nums dark:text-slate-400">
@@ -70,7 +71,16 @@ export function DashboardView({
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               {totalChapters}
             </strong>{' '}
-            capítulos técnicos aprofundados
+            capítulos técnicos
+          </span>
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            <strong className="font-semibold text-slate-900 dark:text-slate-100">
+              {totalProjects}
+            </strong>{' '}
+            projetos práticos
           </span>
           <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
             ·
@@ -79,7 +89,7 @@ export function DashboardView({
             <strong className="font-semibold text-slate-900 dark:text-slate-100">
               {totalCodeExamples}
             </strong>{' '}
-            exemplos de configuração e código
+            exemplos de código
           </span>
           <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
             ·

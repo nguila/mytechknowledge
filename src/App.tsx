@@ -366,6 +366,7 @@ export default function App() {
               onBackToDashboard={navigateDashboard}
               onBackToModule={() => navigateModule(activeModule.id)}
               onSelectChapter={(chapterId) => navigateChapter(activeModule.id, chapterId)}
+              onOpenModuleTab={(tab) => navigateModule(activeModule.id, tab)}
             />
           )}
 
@@ -389,6 +390,7 @@ export default function App() {
               onBackToDashboard={navigateDashboard}
               onBackToModule={() => navigateAiCyber('chapters')}
               onSelectChapter={(chapterId) => navigateAiCyberChapter(chapterId)}
+              onOpenModuleTab={(tab) => navigateAiCyber(tab)}
             />
           )}
 

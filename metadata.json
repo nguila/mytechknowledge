@@ -1,6 +1,6 @@
 {
   "name": "TECH KNOWLEDGE",
-  "description": "Plataforma de conhecimento técnico estruturado em Arquiteturas de Dados, Engenharia de Dados, Sistemas Distribuídos, Infraestrutura e Desenvolvimento de Software.",
+  "description": "Plataforma prática em Dados, Cloud, Kubernetes, Cibersegurança, Detection Engineering, Automação n8n/SOAR, AI Engineering, MLOps e Agent SOC com projetos e laboratórios locais.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

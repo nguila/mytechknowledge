@@ -17,6 +17,11 @@ import { module15 } from './modules/module15';
 import { module16 } from './modules/module16';
 import { module17 } from './modules/module17';
 import { module18 } from './modules/module18';
+import { module19 } from './modules/module19';
+import { module20 } from './modules/module20';
+import { module21 } from './modules/module21';
+import { module22 } from './modules/module22';
+import { module23 } from './modules/module23';
 import { ChapterEnrichmentMap } from './enrichments/types';
 import { enrichM01_03 } from './enrichments/enrichM01_03';
 import { enrichM04_06 } from './enrichments/enrichM04_06';
@@ -31,6 +36,9 @@ import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
 import { ALL_MODULE_PROJECTS } from './projects';
 import { setupGuides01_08 } from './setup/setupGuides01_08';
 import { setupGuides09_15 } from './setup/setupGuides09_15';
+import { EXTRA_LABS_01_15 } from './setup/extraLabs01_15';
+import { EXTRA_TABLES_CALLOUTS } from './enrichments/enrichTables01_15';
+import { ALL_MODULE_TOOLS } from './tools';
 
 const ALL_ENRICHMENTS: ChapterEnrichmentMap = {
   ...enrichM01_03,
@@ -49,21 +57,35 @@ const ALL_SETUP_GUIDES = {
 };
 
 function enrichModule(mod: ModuleData): ModuleData {
+  const baseSetup = ALL_SETUP_GUIDES[mod.id] ?? mod.setupGuide;
+  const extraLabs = EXTRA_LABS_01_15[mod.id];
+  const mergedSetup = baseSetup
+    ? {
+        ...baseSetup,
+        localExamples: extraLabs
+          ? [...baseSetup.localExamples, ...extraLabs]
+          : baseSetup.localExamples,
+      }
+    : undefined;
+
   return {
     ...mod,
-    setupGuide: ALL_SETUP_GUIDES[mod.id],
+    setupGuide: mergedSetup,
+    toolsGuide: ALL_MODULE_TOOLS[mod.id] ?? mod.toolsGuide,
     modernPractice: MODERN_PRACTICE_BY_MODULE[mod.id] ?? mod.modernPractice,
     projects: ALL_MODULE_PROJECTS[mod.id] ?? mod.projects,
     chapters: mod.chapters.map((ch) => {
       const extra = ALL_ENRICHMENTS[ch.id];
+      const extraTableCallout = EXTRA_TABLES_CALLOUTS[ch.id];
       const modernCallouts = enrichModernCallouts[ch.id]?.callouts ?? [];
       const mergedCallouts = [
         ...(ch.callouts ?? []),
         ...(extra?.callouts ?? []),
         ...modernCallouts,
+        ...(extraTableCallout?.callouts ?? []),
       ];
 
-      if (!extra && modernCallouts.length === 0) return ch;
+      if (!extra && modernCallouts.length === 0 && !extraTableCallout) return ch;
       return {
         ...ch,
         architecture: extra?.diagramId
@@ -71,7 +93,7 @@ function enrichModule(mod: ModuleData): ModuleData {
           : ch.architecture,
         technicalDetails: extra ? [...ch.technicalDetails, ...extra.extraSubtopics] : ch.technicalDetails,
         codeExamples: extra ? [...ch.codeExamples, ...extra.extraCodeExamples] : ch.codeExamples,
-        comparisonTable: extra?.comparisonTable ?? ch.comparisonTable,
+        comparisonTable: extra?.comparisonTable ?? extraTableCallout?.comparisonTable ?? ch.comparisonTable,
         callouts: mergedCallouts.length > 0 ? mergedCallouts : ch.callouts,
       };
     }),
@@ -97,6 +119,11 @@ const RAW_MODULES: ModuleData[] = [
   module16,
   module17,
   module18,
+  module19,
+  module20,
+  module21,
+  module22,
+  module23,
 ];
 
 export const MODULES: ModuleData[] = RAW_MODULES.map(enrichModule);

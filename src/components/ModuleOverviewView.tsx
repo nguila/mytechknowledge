@@ -52,6 +52,8 @@ const PHASE_STYLES: Record<ModuleSetupPhase, { num: string; badge: string }> = {
 };
 
 const LEVEL_STYLES: Record<ProjectLevel, string> = {
+  'Primeiros Passos':
+    'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-900/60 dark:bg-teal-950/50 dark:text-teal-300',
   Iniciante:
     'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300',
   Intermédio:
@@ -75,6 +77,7 @@ export function ModuleOverviewView({
 
   useEffect(() => {
     setActiveTab(initialTab);
+    setProjectLevelFilter('Todos');
   }, [initialTab, module.id]);
 
   const selectTab = (tab: ModuleTab) => {
@@ -740,11 +743,11 @@ export function ModuleOverviewView({
                   Projetos Práticos para Construção de Portefólio e Domínio Real
                 </h2>
                 <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Progressão estruturada desde projetos rápidos de nível iniciante até arquiteturas resilientes de produção, com fluxo técnico, entregáveis claros e ficheiro base para arrancar imediatamente.
+                  Progressão estruturada desde versões simples de Primeiros Passos (15–35 min para testar rapidamente) até projetos de portefólio e arquiteturas resilientes de produção, com ficheiro base pronto a executar.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['Todos', 'Iniciante', 'Intermédio', 'Avançado'] as const).map((lvl) => (
+                {(['Todos', 'Primeiros Passos', 'Iniciante', 'Intermédio', 'Avançado'] as const).map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
@@ -770,7 +773,7 @@ export function ModuleOverviewView({
               >
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   <span className="font-mono font-semibold text-slate-500 tabular-nums dark:text-slate-400">
-                    Projeto 0{idx + 1}
+                    Projeto {String(idx + 1).padStart(2, '0')}
                   </span>
                   <span
                     className={`rounded-md border px-2.5 py-0.5 font-semibold ${LEVEL_STYLES[project.level]}`}
@@ -864,7 +867,7 @@ export function ModuleOverviewView({
         <section role="tabpanel" className="mt-7 space-y-8">
           <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
-              Ecossistema &amp; Análise Técnica · Ferramentas Avançadas
+              Ecossistema &amp; Análise Técnica · Ferramentas Práticas
             </div>
             <h2 className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
               {toolsGuide.title}
@@ -1061,10 +1064,12 @@ export function ModuleOverviewView({
               <div className="space-y-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                    Instalação, Configuração e Teste Autorizado ({tool.name})
+                    {tool.id === 'artex'
+                      ? `Instalação, Configuração e Teste Autorizado (${tool.name})`
+                      : `Instalação, Configuração e Utilização (${tool.name})`}
                   </h4>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {tool.installAndUsageSteps.length} etapas práticas de laboratório isolado
+                    {tool.installAndUsageSteps.length} etapas práticas passo a passo
                   </span>
                 </div>
 
@@ -1177,12 +1182,14 @@ export function ModuleOverviewView({
                 })}
               </div>
 
-              {/* Contramedidas Blue Team & Deception (ArtexPot) */}
+              {/* Contramedidas / Hardening & Operação Segura */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                   <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                    Como Defender: Contramedidas Blue Team &amp; ArtexPot
+                    {tool.id === 'artex'
+                      ? 'Como Defender: Contramedidas Blue Team & ArtexPot'
+                      : `Boas Práticas de Segurança, Hardening & Operação (${tool.name})`}
                   </h4>
                 </div>
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1209,7 +1216,9 @@ export function ModuleOverviewView({
                     <div className="flex items-center gap-2.5">
                       <Laptop className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
                       <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                        Exemplo Prático Local: Deteção &amp; Resposta Blue Team
+                        {tool.id === 'artex'
+                          ? 'Exemplo Prático Local: Deteção & Resposta Blue Team'
+                          : `Exemplo Prático Local: Execução & Diagnóstico (${tool.name})`}
                       </h4>
                     </div>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
