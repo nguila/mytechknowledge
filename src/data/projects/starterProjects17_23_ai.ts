@@ -308,6 +308,10 @@ print(f"Score Gate: {validas}/{len(respostas)}")`,
       estimatedTime: '20 min',
       problemStatement:
         'Compreender como funcionam os Webhooks (base do n8n e SOAR) subindo um receptor local de 20 linhas e enviando um evento assinado com `curl`.',
+      prerequisites: [
+        'Python 3.10+ instalado no computador (`python3 --version`) — zero bibliotecas externas necessárias',
+        'Utilitário `curl` disponível no terminal para testar pedidos POST reais',
+      ],
       architectureFlow: [
         'Subir servidor HTTP local aceitando `POST /webhook`.',
         'Validar header `X-Signature` usando HMAC-SHA256 partilhado.',
@@ -331,8 +335,85 @@ print("Assinatura Webhook HMAC valida?", valida)`,
         explanation:
           'Ensina a primeira regra de segurança em automatismos: nunca processar payloads de webhook sem verificar assinatura.',
       },
+      setupRunbook: [
+        {
+          stepNumber: '01',
+          phase: 'Preparação',
+          title: 'Criar pasta dedicada e confirmar Python 3',
+          instructions: [
+            'Abra o terminal e crie uma pasta vazia: `mkdir -p ~/lab-webhook-hmac && cd ~/lab-webhook-hmac`.',
+            'Confirme a versão do Python executando `python3 --version` (3.10 ou superior).',
+          ],
+          expectedResult: 'Terminal posicionado em `~/lab-webhook-hmac` com Python 3 ativo.',
+        },
+        {
+          stepNumber: '02',
+          phase: 'Configuração do Servidor',
+          title: 'Criar o servidor HTTP real ouvindo na porta 9000 com gate HMAC-SHA256',
+          instructions: [
+            'Guarde o código `webhook_server.py` abaixo dentro da pasta do projeto.',
+            'Arranque o servidor com `python3 webhook_server.py` (mantenha este terminal aberto!).',
+          ],
+          commandOrConfig: {
+            title: 'webhook_server.py — Servidor HTTP Local com Validação HMAC',
+            language: 'python',
+            code: `import hashlib, hmac, json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+SECRET = b"segredo-local-demo"
+
+class WebhookHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        sig = self.headers.get("X-Signature", "")
+        expected = hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b'{"error":"invalid signature"}')
+            return
+        print("EVENTO AUTENTICADO RECEBIDO:", json.loads(body))
+        self.send_response(202)
+        self.end_headers()
+        self.wfile.write(b'{"status":"accepted"}')
+
+print("Receptor HMAC ativo em http://127.0.0.1:9000/webhook")
+HTTPServer(("127.0.0.1", 9000), WebhookHandler).serve_forever()`,
+            explanation: 'Usa apenas a biblioteca padrão Python para aceitar POST e barrar assinaturas falsas com HTTP 403.',
+          },
+          expectedResult: 'Imprime `Receptor HMAC ativo em http://127.0.0.1:9000/webhook`.',
+        },
+        {
+          stepNumber: '03',
+          phase: 'Testes Positivo & Negativo',
+          title: 'Enviar pedido forjado (403) e pedido assinado (202) num segundo terminal',
+          instructions: [
+            'Abra um **segundo terminal** na mesma pasta.',
+            'Teste primeiro sem assinatura válida via `curl` para confirmar o bloqueio `403`.',
+            'Depois envie um evento assinado com o comando Python/cURL abaixo e observe ambos os terminais.',
+          ],
+          commandOrConfig: {
+            title: 'test_hmac_requests.sh — Testar Rejeição 403 e Aceitação 202',
+            language: 'bash',
+            code: `# 1. Pedido SEM assinatura valida (esperado: HTTP 403)
+curl -i -X POST http://127.0.0.1:9000/webhook -d '{"alerta":"fake"}'
+
+# 2. Calcular assinatura valida e enviar (esperado: HTTP 202)
+BODY='{"alerta":"login_suspeito","ip":"185.220.10.5"}'
+SIG=$(python3 -c "import hmac,hashlib; print(hmac.new(b'segredo-local-demo', b'$BODY', hashlib.sha256).hexdigest())")
+curl -i -X POST http://127.0.0.1:9000/webhook -H "X-Signature: $SIG" -d "$BODY"`,
+            explanation: 'Comprova o comportamento exato de um Webhook seguro de produção.',
+          },
+          expectedResult: 'Primeiro `curl` devolve `403`; segundo devolve `202 Accepted` e o terminal 1 imprime o evento autenticado.',
+        },
+      ],
+      finalValidationChecklist: [
+        'O servidor rejeitou pedidos não assinados com código HTTP 403.',
+        'O servidor aceitou o payload assinado com HTTP 202 e imprimiu o JSON.',
+      ],
       bonusChallenge:
-        'Transformar num servidor real `HTTPServer` ouvindo na porta `9000` e testar com `curl -X POST`.',
+        'Adicionar verificação de janela temporal (`X-Timestamp`) rejeitando mensagens com mais de 300 segundos (anti-replay).',
     },
     {
       id: 'm21-proj-simples-02',
@@ -341,6 +422,10 @@ print("Assinatura Webhook HMAC valida?", valida)`,
       estimatedTime: '25 min',
       problemStatement:
         'Simular o fluxo exato de um workflow n8n de Cibersegurança: verificar se um IP está na allowlist interna, enriquecer reputação e formatar mensagem pronta para Teams/Slack.',
+      prerequisites: [
+        'Python 3.10+ instalado (`python3 --version`)',
+        'Nenhuma conta externa nem Docker obrigatórios',
+      ],
       architectureFlow: [
         'Definir allowlist corporativa (`10.0.0.5`) e mini-base de reputação externa.',
         'Ignorar IPs autorizados e classificar IPs maliciosos conhecidos.',
@@ -365,6 +450,43 @@ for ip in ("10.0.0.5", "185.220.101.9"):
         explanation:
           'Permite praticar lógica de ramificação e allowlists antes de construir os nós equivalentes no n8n.',
       },
+      setupRunbook: [
+        {
+          stepNumber: '01',
+          phase: 'Preparação',
+          title: 'Criar ficheiro JSON de Allowlist e script Python local',
+          instructions: [
+            'Crie a pasta `mkdir -p ~/lab-mini-soar && cd ~/lab-mini-soar`.',
+            'Guarde o código de `mini_soar_enrichment.py` (acima) na pasta.',
+          ],
+          expectedResult: 'Ficheiro `mini_soar_enrichment.py` criado e pronto a executar.',
+        },
+        {
+          stepNumber: '02',
+          phase: 'Execução & Testes',
+          title: 'Executar o simulador e validar as decisões Allowlist vs. Escalar HITL',
+          instructions: [
+            'Corra `python3 mini_soar_enrichment.py` no terminal.',
+            'Adicione um terceiro IP desconhecido (ex.: `"45.10.20.30"`) à tupla de teste para comprovar o ramo `MONITORIZAR` (score 0).',
+          ],
+          expectedResult: 'Imprime `[SKIP] 10.0.0.5` e `[ALERTA SOC] IP 185.220.101.9 | AbuseScore=95/100 -> ESCALAR_HITL`.',
+        },
+        {
+          stepNumber: '03',
+          phase: 'Transposição para n8n',
+          title: 'Como mapear este código diretamente para nós na UI do n8n',
+          instructions: [
+            'Na UI do n8n (`http://localhost:5678`), substitua o loop `for ip` por um nó **Webhook** recebendo `{ "ip": "..." }`.',
+            'Substitua o bloco `if ip in ALLOWLIST` por um nó **IF** verificando se o IP existe numa variável ou Redis Allowlist.',
+            'No ramo False, ligue um nó **HTTP Request** para a API AbuseIPDB e outro **HTTP Request** para o Incoming Webhook do Slack/Teams.',
+          ],
+          expectedResult: 'Lógica Python validada localmente e pronta a ser migrada 1-para-1 para workflow visual n8n.',
+        },
+      ],
+      finalValidationChecklist: [
+        'IPs corporativos na Allowlist são ignorados sem gerar alertas falsos.',
+        'IPs com score >= 80 acionam escalamento HITL.',
+      ],
       bonusChallenge:
         'Exportar um exemplo de JSON equivalente compatível com Incoming Webhook de Slack/Teams.',
     },

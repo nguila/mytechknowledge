@@ -5,11 +5,16 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
   Cpu,
+  Download,
+  FileCode2,
+  FileDown,
   FolderKanban,
   Info,
   Laptop,
@@ -20,7 +25,15 @@ import {
   Terminal,
   Wrench,
 } from 'lucide-react';
-import { ModuleData, ModuleSetupPhase, ModuleTab, ProjectLevel } from '../types/knowledge';
+import {
+  DownloadableLabAsset,
+  ModuleData,
+  ModuleProject,
+  ModuleSetupGuide,
+  ModuleSetupPhase,
+  ModuleTab,
+  ProjectLevel,
+} from '../types/knowledge';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { CodeBlock } from './CodeBlock';
 import { ModuleIcon } from './ModuleIcon';
@@ -62,6 +75,147 @@ const LEVEL_STYLES: Record<ProjectLevel, string> = {
     'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300',
 };
 
+const ASSET_CATEGORY_STYLES: Record<DownloadableLabAsset['category'], string> = {
+  'Docker Compose':
+    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300',
+  'Script Instalação':
+    'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  Configuração:
+    'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300',
+  'Teste & Validação':
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300',
+  'Ferramenta / CLI':
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300',
+};
+
+function triggerTextDownload(filename: string, content: string) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+function buildLabRunbookMarkdown(module: ModuleData, guide: ModuleSetupGuide): string {
+  const sections: string[] = [
+    `# Módulo ${module.number}: ${module.title}`,
+    `## ${guide.title}`,
+    '',
+    guide.summary,
+    '',
+    `**Aplicações abrangidas:** ${guide.applications.join(', ')}`,
+    `**Requisitos de ambiente:** ${guide.environmentNotes}`,
+    '',
+  ];
+
+  if (guide.downloadableAssets && guide.downloadableAssets.length > 0) {
+    sections.push('---', '## Ficheiros do Laboratório (Docker Compose, Scripts e Configurações)', '');
+    for (const asset of guide.downloadableAssets) {
+      sections.push(
+        `### ${asset.filename} — ${asset.label} (${asset.category})`,
+        asset.description,
+        `**Execução:** \`${asset.runHint}\``,
+        '',
+        '```' + asset.language,
+        asset.content,
+        '```',
+        ''
+      );
+    }
+  }
+
+  sections.push('---', '## Etapas: Instalar, Configurar e Testar', '');
+  guide.steps.forEach((step, idx) => {
+    sections.push(
+      `### 0${idx + 1}. [${step.phase}] ${step.title} (${step.appName})`,
+      step.whatIsIt,
+      ''
+    );
+    if (step.commandDetails && step.commandDetails.length > 0) {
+      sections.push('#### Detalhe dos Comandos a Executar', '');
+      for (const cmd of step.commandDetails) {
+        sections.push(
+          `- **Comando:** \`${cmd.command}\``,
+          `  - **Como executar:** ${cmd.executionMode}`,
+          `  - **O que faz:** ${cmd.purpose}`,
+          `  - **Resultado esperado:** ${cmd.expectedResult}`
+        );
+      }
+      sections.push('');
+    }
+    sections.push(
+      '#### Código / Ficheiro Principal',
+      '```' + step.code.language,
+      step.code.code,
+      '```',
+      '',
+      '#### Como executar',
+      ...step.howToRun.map((h, i) => `${i + 1}. ${h}`),
+      '',
+      '#### Resultado esperado no terminal',
+      '```text',
+      step.expectedOutput,
+      '```',
+      '',
+      '#### Critérios de validação',
+      ...step.verificationCriteria.map((v) => `- ${v}`),
+      ''
+    );
+  });
+
+  return sections.join('\n');
+}
+
+function buildProjectRunbookMarkdown(module: ModuleData, project: ModuleProject): string {
+  const lines: string[] = [
+    `# Módulo ${module.number} — ${project.title}`,
+    `Nível: ${project.level} | Duração estimada: ${project.estimatedTime}`,
+    '',
+    '## Objetivo',
+    project.problemStatement,
+    '',
+  ];
+  if (project.prerequisites && project.prerequisites.length > 0) {
+    lines.push('## Pré-requisitos', ...project.prerequisites.map((p) => `- ${p}`), '');
+  }
+  if (project.setupRunbook && project.setupRunbook.length > 0) {
+    lines.push('## Guia de Configuração Passo a Passo (Do Início ao Fim)', '');
+    for (const step of project.setupRunbook) {
+      lines.push(
+        `### ${step.stepNumber}. [${step.phase}] ${step.title}`,
+        ...step.instructions.map((ins, i) => `${i + 1}. ${ins}`),
+        ''
+      );
+      if (step.commandOrConfig) {
+        lines.push(
+          `**${step.commandOrConfig.title}**`,
+          '```' + step.commandOrConfig.language,
+          step.commandOrConfig.code,
+          '```',
+          ''
+        );
+      }
+      lines.push(`**Resultado esperado:** ${step.expectedResult}`, '');
+    }
+  }
+  lines.push(
+    '## Código Base / Starter Blueprint',
+    `**${project.starterBlueprint.title}**`,
+    '```' + project.starterBlueprint.language,
+    project.starterBlueprint.code,
+    '```',
+    ''
+  );
+  if (project.finalValidationChecklist && project.finalValidationChecklist.length > 0) {
+    lines.push('## Checklist Final de Validação', ...project.finalValidationChecklist.map((c) => `- [ ] ${c}`), '');
+  }
+  return lines.join('\n');
+}
+
 export function ModuleOverviewView({
   module,
   initialTab = 'chapters',
@@ -71,6 +225,9 @@ export function ModuleOverviewView({
 }: ModuleOverviewViewProps) {
   const [activeTab, setActiveTab] = useState<ModuleTab>(initialTab);
   const [projectLevelFilter, setProjectLevelFilter] = useState<'Todos' | ProjectLevel>('Todos');
+  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
+  const [downloadedAssetId, setDownloadedAssetId] = useState<string | null>(null);
+  const [copiedCmdKey, setCopiedCmdKey] = useState<string | null>(null);
   const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(module.chapters.map((c) => [c.id, true]))
   );
@@ -78,7 +235,24 @@ export function ModuleOverviewView({
   useEffect(() => {
     setActiveTab(initialTab);
     setProjectLevelFilter('Todos');
+    setPreviewAssetId(null);
   }, [initialTab, module.id]);
+
+  const handleDownloadAsset = (id: string, filename: string, content: string) => {
+    triggerTextDownload(filename, content);
+    setDownloadedAssetId(id);
+    window.setTimeout(() => setDownloadedAssetId((curr) => (curr === id ? null : curr)), 1800);
+  };
+
+  const handleCopyCommand = async (key: string, command: string) => {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopiedCmdKey(key);
+      window.setTimeout(() => setCopiedCmdKey((curr) => (curr === key ? null : curr)), 1800);
+    } catch {
+      setCopiedCmdKey(null);
+    }
+  };
 
   const selectTab = (tab: ModuleTab) => {
     setActiveTab(tab);
@@ -512,7 +686,140 @@ export function ModuleOverviewView({
                 {setupGuide.environmentNotes}
               </span>
             </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Cada bloco de código abaixo inclui botão direto para <strong className="font-semibold text-slate-700 dark:text-slate-200">Descarregar</strong> o ficheiro pronto a executar.
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadAsset(
+                    `runbook-${module.id}`,
+                    `guiao-lab-${module.slug}.md`,
+                    buildLabRunbookMarkdown(module, setupGuide)
+                  )
+                }
+                className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
+              >
+                {downloadedAssetId === `runbook-${module.id}` ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <span>Guião Guardado</span>
+                  </>
+                ) : (
+                  <>
+                    <FileDown className="h-4 w-4" aria-hidden="true" />
+                    <span>Descarregar Guião Completo (.md)</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* Kit Descarregável de Ficheiros (Docker Compose, Scripts e Ferramentas) */}
+          {setupGuide.downloadableAssets && setupGuide.downloadableAssets.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <FileCode2 className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      Descarregar Ficheiros do Laboratório &amp; Ferramentas
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Descarregue diretamente o Docker Compose, scripts de instalação, configurações e testes de validação para o seu computador.
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-medium text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  {setupGuide.downloadableAssets.length} ficheiros prontos
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {setupGuide.downloadableAssets.map((asset) => {
+                  const isPreviewOpen = previewAssetId === asset.id;
+                  const isSaved = downloadedAssetId === asset.id;
+                  return (
+                    <div
+                      key={asset.id}
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/35"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${ASSET_CATEGORY_STYLES[asset.category]}`}
+                          >
+                            {asset.category}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {asset.filename}
+                          </span>
+                        </div>
+                        <h4 className="mt-2.5 font-display text-sm font-bold text-slate-900 dark:text-white">
+                          {asset.label}
+                        </h4>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {asset.description}
+                        </p>
+                        <div className="mt-3 rounded-md border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
+                          <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            Como executar após descarregar:
+                          </div>
+                          <code className="mt-0.5 block break-all font-mono text-[11px] text-blue-700 dark:text-blue-400">
+                            {asset.runHint}
+                          </code>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadAsset(asset.id, asset.filename, asset.content)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+                        >
+                          {isSaved ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Guardado</span>
+                            </>
+                          ) : (
+                            <>
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Descarregar {asset.filename}</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewAssetId(isPreviewOpen ? null : asset.id)}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                        >
+                          {isPreviewOpen ? 'Ocultar' : 'Ver'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {previewAssetId && (() => {
+                const activeAsset = setupGuide.downloadableAssets.find((a) => a.id === previewAssetId);
+                if (!activeAsset) return null;
+                return (
+                  <div className="mt-5">
+                    <CodeBlock
+                      title={`${activeAsset.filename} — ${activeAsset.label}`}
+                      language={activeAsset.language}
+                      code={activeAsset.content}
+                      explanation={`Execução: ${activeAsset.runHint}`}
+                    />
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 
           {/* Parte 1: Etapas Sequenciais (Instalar -> Configurar -> Testar) */}
           <div className="space-y-6">
@@ -587,11 +894,89 @@ export function ModuleOverviewView({
                     />
                   </div>
 
+                  {/* Detalhe de cada comando: comando, como é executado e resultado esperado */}
+                  {step.commandDetails && step.commandDetails.length > 0 && (
+                    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/35">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                          <Terminal className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                          <span>Detalhe dos Comandos Executados, Modo de Execução e Resultado Esperado</span>
+                        </div>
+                        <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                          {step.commandDetails.length} comando(s)
+                        </span>
+                      </div>
+
+                      <div className="mt-3 space-y-3">
+                        {step.commandDetails.map((cmd, cmdIdx) => {
+                          const cmdKey = `${module.id}-${step.phase}-${idx}-${cmdIdx}`;
+                          const isCmdCopied = copiedCmdKey === cmdKey;
+                          return (
+                            <div
+                              key={cmdKey}
+                              className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700/80 dark:bg-slate-900"
+                            >
+                              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-950 px-3.5 py-2 dark:border-slate-800">
+                                <code className="overflow-x-auto whitespace-nowrap font-mono text-xs font-medium text-sky-300">
+                                  $ {cmd.command}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyCommand(cmdKey, cmd.command)}
+                                  className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-700"
+                                  aria-label="Copiar comando"
+                                >
+                                  {isCmdCopied ? (
+                                    <>
+                                      <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                                      <span>Copiado</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3" aria-hidden="true" />
+                                      <span>Copiar</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-1 gap-3 p-3.5 text-xs md:grid-cols-3">
+                                <div>
+                                  <div className="font-semibold text-blue-900 dark:text-blue-300">
+                                    Como é executado
+                                  </div>
+                                  <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                    {cmd.executionMode}
+                                  </p>
+                                </div>
+                                <div>
+                                  <div className="font-semibold text-slate-800 dark:text-slate-200">
+                                    O que faz este comando
+                                  </div>
+                                  <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                    {cmd.purpose}
+                                  </p>
+                                </div>
+                                <div>
+                                  <div className="font-semibold text-emerald-900 dark:text-emerald-300">
+                                    Resultado esperado
+                                  </div>
+                                  <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                    {cmd.expectedResult}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Como executar os comandos */}
                   <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">
                       <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Como executar os comandos</span>
+                      <span>Como executar passo a passo</span>
                     </div>
                     <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       {step.howToRun.map((cmdStep, hIdx) => (
@@ -846,6 +1231,137 @@ export function ModuleOverviewView({
                     explanation={project.starterBlueprint.explanation}
                   />
                 </div>
+
+                {/* Guia Passo a Passo Completo (Do Início ao Fim) quando disponível */}
+                {project.setupRunbook && project.setupRunbook.length > 0 && (
+                  <div className="mt-6 rounded-xl border border-blue-200/80 bg-blue-50/30 p-4 sm:p-5 dark:border-blue-900/50 dark:bg-blue-950/15">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200/70 pb-3.5 dark:border-blue-900/50">
+                      <div className="flex items-center gap-2">
+                        <Terminal className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                        <div>
+                          <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                            Guia Completo de Configuração &amp; Implementação (Do Início ao Fim)
+                          </h4>
+                          <p className="text-xs text-slate-600 dark:text-slate-400">
+                            Siga cada etapa por ordem para instalar, configurar, ligar componentes e validar o projeto a funcionar.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDownloadAsset(
+                            `proj-guide-${project.id}`,
+                            `guia-${project.id}.md`,
+                            buildProjectRunbookMarkdown(module, project)
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:border-blue-400 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-800"
+                      >
+                        {downloadedAssetId === `proj-guide-${project.id}` ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <span>Guia Guardado</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Descarregar Guia (.md)</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {project.prerequisites && project.prerequisites.length > 0 && (
+                      <div className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Pré-requisitos Antes de Começar
+                        </div>
+                        <ul className="mt-1.5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                          {project.prerequisites.map((pre, pIdx) => (
+                            <li key={pIdx} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" aria-hidden="true" />
+                              <span>{pre}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="mt-4 space-y-4">
+                      {project.setupRunbook.map((runStep) => (
+                        <div
+                          key={`${project.id}-${runStep.stepNumber}`}
+                          className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+                        >
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono font-bold text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300">
+                              Passo {runStep.stepNumber}
+                            </span>
+                            <span className="font-mono font-medium text-slate-500 dark:text-slate-400">
+                              {runStep.phase}
+                            </span>
+                          </div>
+
+                          <h5 className="mt-2 font-display text-sm font-bold text-slate-900 dark:text-white">
+                            {runStep.title}
+                          </h5>
+
+                          <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            {runStep.instructions.map((instr, iIdx) => (
+                              <li key={iIdx} className="flex items-start gap-2">
+                                <span className="font-mono text-[11px] font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+                                  {iIdx + 1}.
+                                </span>
+                                <span>{instr}</span>
+                              </li>
+                            ))}
+                          </ol>
+
+                          {runStep.commandOrConfig && (
+                            <div className="mt-3.5">
+                              <CodeBlock
+                                title={runStep.commandOrConfig.title}
+                                language={runStep.commandOrConfig.language}
+                                code={runStep.commandOrConfig.code}
+                                explanation={runStep.commandOrConfig.explanation}
+                              />
+                            </div>
+                          )}
+
+                          <div className="mt-3.5 flex items-start gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-slate-300">
+                            <CheckCircle2
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              <strong className="font-semibold text-emerald-900 dark:text-emerald-300">
+                                Resultado esperado:{' '}
+                              </strong>
+                              {runStep.expectedResult}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {project.finalValidationChecklist && project.finalValidationChecklist.length > 0 && (
+                      <div className="mt-4 rounded-lg border border-emerald-200 bg-white px-4 py-3 dark:border-emerald-900/60 dark:bg-slate-900">
+                        <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                          Checklist Final: O Projeto Está Pronto Quando...
+                        </div>
+                        <ul className="mt-2 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                          {project.finalValidationChecklist.map((chk, cIdx) => (
+                            <li key={cIdx} className="flex items-start gap-2">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                              <span>{chk}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-200/80 bg-amber-50/50 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-slate-300">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />

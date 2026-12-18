@@ -37,6 +37,7 @@ import { ALL_MODULE_PROJECTS } from './projects';
 import { setupGuides01_08 } from './setup/setupGuides01_08';
 import { setupGuides09_15 } from './setup/setupGuides09_15';
 import { EXTRA_LABS_01_15 } from './setup/extraLabs01_15';
+import { applySetupDetails } from './setup/setupDetailsIndex';
 import { EXTRA_TABLES_CALLOUTS } from './enrichments/enrichTables01_15';
 import { ALL_MODULE_TOOLS } from './tools';
 
@@ -70,7 +71,7 @@ function enrichModule(mod: ModuleData): ModuleData {
 
   return {
     ...mod,
-    setupGuide: mergedSetup,
+    setupGuide: applySetupDetails(mod.id, mergedSetup),
     toolsGuide: ALL_MODULE_TOOLS[mod.id] ?? mod.toolsGuide,
     modernPractice: MODERN_PRACTICE_BY_MODULE[mod.id] ?? mod.modernPractice,
     projects: ALL_MODULE_PROJECTS[mod.id] ?? mod.projects,

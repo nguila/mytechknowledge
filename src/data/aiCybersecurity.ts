@@ -4,6 +4,7 @@ import { enrichAiCyber } from './enrichments/enrichAiCyber';
 import { enrichModernCallouts } from './enrichments/enrichModernCallouts';
 import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
 import { ALL_MODULE_PROJECTS } from './projects';
+import { applySetupDetails } from './setup/setupDetailsIndex';
 
 const RAW_AI_CYBERSECURITY_MODULE: ModuleData = {
   id: 'ai-ciberseguranca',
@@ -1768,6 +1769,10 @@ print(json.dumps({"total_findings": len(findings), "findings": findings}, ensure
 
 export const AI_CYBERSECURITY_MODULE: ModuleData = {
   ...RAW_AI_CYBERSECURITY_MODULE,
+  setupGuide: applySetupDetails(
+    RAW_AI_CYBERSECURITY_MODULE.id,
+    RAW_AI_CYBERSECURITY_MODULE.setupGuide
+  ),
   chapters: RAW_AI_CYBERSECURITY_MODULE.chapters.map((ch) => {
     const aiExtra = enrichAiCyber[ch.id];
     const modernCallouts = enrichModernCallouts[ch.id]?.callouts ?? [];

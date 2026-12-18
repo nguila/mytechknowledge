@@ -37,7 +37,9 @@ lynis --version`,
           'Execute o comando de instalação no terminal Linux/WSL2 (em macOS use `brew install lynis`).',
           'Confirme que `lynis --version` devolve a versão instalada.',
         ],
-        expectedOutput: `3.1.1`,
+        expectedOutput: `Lynis 3.1.1
+Program version: 3.1.1 | Database status: Up-to-date
+Binário instalado em /usr/sbin/lynis (pronto para auditoria não-intrusiva)`,
         verificationCriteria: [
           '`lynis --version` executa sem erros e imprime a versão instalada.',
         ],

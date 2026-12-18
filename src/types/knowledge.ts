@@ -154,6 +154,29 @@ export interface ModuleMetadata {
 
 export type ModuleSetupPhase = 'Instalar' | 'Configurar' | 'Testar';
 
+export interface SetupCommandDetail {
+  command: string;
+  executionMode: string;
+  purpose: string;
+  expectedResult: string;
+}
+
+export interface DownloadableLabAsset {
+  id: string;
+  filename: string;
+  label: string;
+  category:
+    | 'Docker Compose'
+    | 'Script Instalação'
+    | 'Configuração'
+    | 'Teste & Validação'
+    | 'Ferramenta / CLI';
+  description: string;
+  language: CodeLanguage;
+  content: string;
+  runHint: string;
+}
+
 export interface ModuleSetupStep {
   phase: ModuleSetupPhase;
   appName: string;
@@ -162,6 +185,7 @@ export interface ModuleSetupStep {
   description: string;
   prerequisites?: string[];
   code: CodeExample;
+  commandDetails?: SetupCommandDetail[];
   howToRun: string[];
   expectedOutput: string;
   verificationCriteria: string[];
@@ -185,6 +209,7 @@ export interface ModuleSetupGuide {
   overviewExplanation: string;
   applications: string[];
   environmentNotes: string;
+  downloadableAssets?: DownloadableLabAsset[];
   steps: ModuleSetupStep[];
   localExamples: LocalPracticeExample[];
 }
@@ -242,16 +267,28 @@ export interface ModuleToolsGuide {
 
 export type ProjectLevel = 'Primeiros Passos' | 'Iniciante' | 'Intermédio' | 'Avançado';
 
+export interface ProjectImplementationStep {
+  stepNumber: string;
+  phase: string;
+  title: string;
+  instructions: string[];
+  commandOrConfig?: CodeExample;
+  expectedResult: string;
+}
+
 export interface ModuleProject {
   id: string;
   level: ProjectLevel;
   title: string;
   estimatedTime: string;
   problemStatement: string;
+  prerequisites?: string[];
   architectureFlow: string[];
   techStack: string[];
   deliverables: string[];
   starterBlueprint: CodeExample;
+  setupRunbook?: ProjectImplementationStep[];
+  finalValidationChecklist?: string[];
   bonusChallenge: string;
 }
 

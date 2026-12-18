@@ -10,6 +10,7 @@ import { projects23 } from './projects23';
 import { starterProjects01_08 } from './starterProjects01_08';
 import { starterProjects09_16 } from './starterProjects09_16';
 import { starterProjects17_23_ai } from './starterProjects17_23_ai';
+import { enrichModuleProjects } from './enrichProjectRunbooks';
 
 const BASE_MODULE_PROJECTS: Record<string, ModuleProject[]> = {
   ...projects01_06,
@@ -31,6 +32,6 @@ const STARTER_MODULE_PROJECTS: Record<string, ModuleProject[]> = {
 export const ALL_MODULE_PROJECTS: Record<string, ModuleProject[]> = Object.fromEntries(
   Object.entries(BASE_MODULE_PROJECTS).map(([modId, existing]) => [
     modId,
-    [...(STARTER_MODULE_PROJECTS[modId] ?? []), ...existing],
+    enrichModuleProjects(modId, [...(STARTER_MODULE_PROJECTS[modId] ?? []), ...existing]),
   ])
 );
