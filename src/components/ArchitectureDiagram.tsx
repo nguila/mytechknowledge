@@ -187,8 +187,8 @@ const DIAGRAM_META: Record<DiagramId, DiagramMeta> = {
     caption: 'Defesa Zero-Trust para agentes autónomos: validação de Tool Poisoning MCP, isolamento de memória persistente, bloqueio de Slopsquatting e aprovação Human-in-the-Loop.',
   },
   'artex-agentic-pentest': {
-    title: 'Arquitetura ARTEX (Planner-Worker + Dual-Graph) & Contramedidas Blue Team',
-    caption: 'Ciclo fechado do ARTEX (Go + Next.js + PostgreSQL): Planner gera intents para Workers com MITM Proxy e Ollama/LLM, atualizando Asset Graph & Exploration Graph, face a deteção comportamental e deception (ArtexPot).',
+    title: 'Arquitetura ARTEX v0.7.2+ (Planner-Worker, Dual-Graph & Egress Hardening) vs. Blue Team',
+    caption: 'Ciclo fechado do ARTEX (Go + Next.js + PostgreSQL): Goals + HITL/Brakes -> Planner sem Context Drift -> Workers não-root com MITM + Egress Never-List -> Asset/Exploration Graphs com Âncoras, face a deteção comportamental e ArtexPot.',
   },
   'detection-lifecycle-dac': {
     title: 'Ciclo de Vida de Deteção & Detection-as-Code (DaC)',
@@ -1622,20 +1622,20 @@ function renderDiagramSvg(id: DiagramId) {
               <path d="M 0 1 L 10 5 L 0 9 z" className="fill-slate-400 dark:fill-slate-500" />
             </marker>
           </defs>
-          <GroupBox x={16} y={16} w={222} h={200} label="ORQUESTRAÇÃO & INTELIGÊNCIA (GO)" />
-          <BoxNode x={30} y={46} w={194} h={46} title="UI Web & Objetivo (:8787)" sub="Next.js Embutido · Setup Token" variant="neutral" />
-          <BoxNode x={30} y={102} w={194} h={48} title="Planner Central (Closed-Loop)" sub="Decomposição em Intents" variant="primary" />
-          <BoxNode x={30} y={160} w={194} h={44} title="Motor LLM (Agnóstico)" sub="Ollama Local · OpenAI · Claude" variant="muted" />
+          <GroupBox x={16} y={16} w={222} h={200} label="ORQUESTRAÇÃO & CONTROLO (GO)" />
+          <BoxNode x={30} y={46} w={194} h={46} title="UI Web, HITL Chat & Brakes" sub="Goals Agent · Limites · JWT" variant="neutral" />
+          <BoxNode x={30} y={102} w={194} h={48} title="Planner Sem Context Drift" sub="Wake Cycles · Intents em Fila" variant="primary" />
+          <BoxNode x={30} y={160} w={194} h={44} title="Motor LLM (Agnóstico)" sub="Ollama · DeepSeek · Claude" variant="muted" />
 
-          <GroupBox x={260} y={16} w={246} h={200} label="EXECUÇÃO & DUAL-GRAPH STATE" />
-          <BoxNode x={274} y={46} w={218} h={46} title="Asset Graph (PostgreSQL)" sub="Domínios, IPs, Portas & APIs" variant="primary" />
-          <BoxNode x={274} y={102} w={218} h={48} title="Worker Agents + MITM Proxy" sub="nmap · curl · Browser · Evidências" variant="accent" />
-          <BoxNode x={274} y={160} w={218} h={44} title="Exploration Graph (Por Tarefa)" sub="Hipóteses, Tentativas & Provas" variant="neutral" />
+          <GroupBox x={260} y={16} w={246} h={200} label="EXECUÇÃO & DUAL-GRAPH ANCHORS" />
+          <BoxNode x={274} y={46} w={218} h={46} title="Asset Graph (+ ScopeSentry)" sub="Domínios, IPs, Portas & APIs" variant="primary" />
+          <BoxNode x={274} y={102} w={218} h={48} title="Workers + MITM & Egress Proxy" sub="Não-Root · Never-List · argv" variant="accent" />
+          <BoxNode x={274} y={160} w={218} h={44} title="Exploration Graph (Por Tarefa)" sub="Goals · Intents · Facts · Provas" variant="neutral" />
 
           <GroupBox x={528} y={16} w={216} h={200} label="ALVO LAB & DEFESA BLUE TEAM" />
-          <BoxNode x={542} y={46} w={188} h={46} title="Alvo Autorizado (Docker Net)" sub="Egress Proxy · Escopo Restrito" variant="neutral" />
-          <BoxNode x={542} y={102} w={188} h={48} title="ArtexPot & Tarpits Deception" sub="Honeytokens · Envenenar Contexto" variant="accent" />
-          <BoxNode x={542} y={160} w={188} h={44} title="SIEM Behavioral Velocity" sub="Contenção Zero-Trust & Egress" variant="primary" />
+          <BoxNode x={542} y={46} w={188} h={46} title="Alvo Lab (Rede --internal)" sub="Sem IMDS · Escopo Restrito" variant="neutral" />
+          <BoxNode x={542} y={102} w={188} h={48} title="ArtexPot & Tarpits Deception" sub="Honeytokens · Quebrar Loops" variant="accent" />
+          <BoxNode x={542} y={160} w={188} h={44} title="SIEM Velocity & EDR Anti-Evasão" sub="FIDO2 · Zero-Trust · Egress" variant="primary" />
 
           <Arrow x1={127} y1={92} x2={127} y2={100} />
           <Arrow x1={127} y1={150} x2={127} y2={158} dashed />

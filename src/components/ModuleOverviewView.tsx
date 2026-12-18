@@ -1451,6 +1451,101 @@ export function ModuleOverviewView({
                 )}
               </article>
 
+              {/* Novas Informações, Evolução & Segurança Interna */}
+              {tool.recentUpdates && tool.recentUpdates.items.length > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      {tool.recentUpdates.title}
+                    </h4>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {tool.recentUpdates.subtitle}
+                  </p>
+                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {tool.recentUpdates.items.map((item) => (
+                      <div
+                        key={item.title}
+                        className="rounded-lg border border-slate-200 bg-slate-50/75 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                      >
+                        <div className="inline-block rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+                          {item.badge}
+                        </div>
+                        <div className="mt-2 font-display text-sm font-bold text-slate-900 dark:text-white">
+                          {item.title}
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                          {item.summary}
+                        </p>
+                        <div className="mt-2.5 rounded-md border border-slate-200/80 bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-300">
+                          <strong className="font-semibold text-slate-900 dark:text-white">Detalhe técnico: </strong>
+                          {item.technicalDetail}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Como Está a Ser Usado Hoje em Dia */}
+              {tool.realWorldUsage && tool.realWorldUsage.categories.length > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center gap-2">
+                    <Briefcase className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                    <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      {tool.realWorldUsage.title}
+                    </h4>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {tool.realWorldUsage.subtitle}
+                  </p>
+                  <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    {tool.realWorldUsage.categories.map((cat) => {
+                      const isThreat = cat.mode === 'threat';
+                      return (
+                        <div
+                          key={cat.title}
+                          className={`rounded-xl border p-5 ${
+                            isThreat
+                              ? 'border-amber-200/90 bg-amber-50/35 dark:border-amber-900/50 dark:bg-amber-950/20'
+                              : 'border-emerald-200/90 bg-emerald-50/35 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                          }`}
+                        >
+                          <div
+                            className={`inline-block rounded-md border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                              isThreat
+                                ? 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                                : 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                            }`}
+                          >
+                            {cat.badge}
+                          </div>
+                          <h5 className="mt-2.5 font-display text-base font-bold text-slate-900 dark:text-white">
+                            {cat.title}
+                          </h5>
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            {cat.description}
+                          </p>
+                          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            {cat.scenarios.map((sc, sIdx) => (
+                              <li key={sIdx} className="flex items-start gap-2">
+                                {isThreat ? (
+                                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                ) : (
+                                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                )}
+                                <span>{sc}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Arquitetura & Diagrama */}
               {tool.architectureDiagramId && (
                 <ArchitectureDiagram diagramId={tool.architectureDiagramId} />

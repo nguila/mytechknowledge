@@ -240,6 +240,33 @@ export interface ModuleToolLabRequirements {
   checklist: string[];
 }
 
+export interface ModuleToolUpdateItem {
+  badge: string;
+  title: string;
+  summary: string;
+  technicalDetail: string;
+}
+
+export interface ModuleToolRecentUpdates {
+  title: string;
+  subtitle: string;
+  items: ModuleToolUpdateItem[];
+}
+
+export interface ModuleToolUsageCategory {
+  mode: 'defensive' | 'threat';
+  badge: string;
+  title: string;
+  description: string;
+  scenarios: string[];
+}
+
+export interface ModuleToolRealWorldUsage {
+  title: string;
+  subtitle: string;
+  categories: ModuleToolUsageCategory[];
+}
+
 export interface ModuleToolDoc {
   id: string;
   name: string;
@@ -248,6 +275,8 @@ export interface ModuleToolDoc {
   badge?: string;
   whatIsIt: string;
   overviewParagraphs: string[];
+  recentUpdates?: ModuleToolRecentUpdates;
+  realWorldUsage?: ModuleToolRealWorldUsage;
   labRequirements?: ModuleToolLabRequirements;
   architectureDiagramId?: DiagramId;
   howItWorks: ModuleToolComponent[];
