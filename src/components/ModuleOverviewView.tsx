@@ -1695,7 +1695,7 @@ export function ModuleOverviewView({
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${pStyle.badge}`}
                         >
-                          <span>{pStyle.num}</span>
+                          <span>0{idx + 1}</span>
                           <span>·</span>
                           <span>{step.phase}</span>
                         </span>
@@ -1744,6 +1744,83 @@ export function ModuleOverviewView({
                           explanation={step.code.explanation}
                         />
                       </div>
+
+                      {step.commandDetails && step.commandDetails.length > 0 && (
+                        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/35">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                              <Terminal className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                              <span>Detalhe dos Comandos Executados, Modo de Execução e Resultado Esperado</span>
+                            </div>
+                            <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                              {step.commandDetails.length} comando(s)
+                            </span>
+                          </div>
+
+                          <div className="mt-3 space-y-3">
+                            {step.commandDetails.map((cmd, cmdIdx) => {
+                              const cmdKey = `${tool.id}-${step.phase}-${idx}-${cmdIdx}`;
+                              const isCmdCopied = copiedCmdKey === cmdKey;
+                              return (
+                                <div
+                                  key={cmdKey}
+                                  className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700/80 dark:bg-slate-900"
+                                >
+                                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-950 px-3.5 py-2 dark:border-slate-800">
+                                    <code className="overflow-x-auto whitespace-nowrap font-mono text-xs font-medium text-sky-300">
+                                      $ {cmd.command}
+                                    </code>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyCommand(cmdKey, cmd.command)}
+                                      className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-700"
+                                      aria-label="Copiar comando"
+                                    >
+                                      {isCmdCopied ? (
+                                        <>
+                                          <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                                          <span>Copiado</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3 w-3" aria-hidden="true" />
+                                          <span>Copiar</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-1 gap-3 p-3.5 text-xs md:grid-cols-3">
+                                    <div>
+                                      <div className="font-semibold text-blue-900 dark:text-blue-300">
+                                        Como é executado
+                                      </div>
+                                      <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                        {cmd.executionMode}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <div className="font-semibold text-slate-800 dark:text-slate-200">
+                                        O que faz este comando
+                                      </div>
+                                      <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                        {cmd.purpose}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <div className="font-semibold text-emerald-900 dark:text-emerald-300">
+                                        Resultado esperado
+                                      </div>
+                                      <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                        {cmd.expectedResult}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       <div className="mt-4 rounded-lg border border-blue-200/80 bg-blue-50/40 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-950/20">
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900 dark:text-blue-300">

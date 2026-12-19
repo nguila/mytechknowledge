@@ -183,23 +183,103 @@ export const AI_TOOLS_GUIDE: ModuleToolsGuide = {
       installAndUsageSteps: [
         {
           phase: 'Instalar',
-          appName: 'Lab + Ollama + Build Docker ARTEX (v0.7.2+)',
-          title: 'Preparar rede isolada, validar edição auditada (>= v0.7.2) e compilar imagens ARTEX',
+          appName: 'Pré-requisitos Base · Docker, Git & Ollama do Zero',
+          title: 'Preparar a máquina (SO, RAM/GPU), instalar Docker Engine + Git e instalar o Ollama localmente',
           whatIsIt:
-            'Prepara o ambiente de laboratório antes do arranque: ativa o Ollama para responder apenas aos contentores internos (`OLLAMA_CONTEXT_LENGTH=16384`), descarrega um modelo local, clona o fork comunitário auditado verificando a tag/commit corrigido (`>= v0.7.2` contra `CVE-2026-151927` e bypasses de egress) e compila o plano de controlo e os workers isolados.',
+            'Antes de clonar ou configurar o ARTEX, a máquina anfitriã (VM Ubuntu 22.04/24.04, Kali Linux ou WSL2) precisa de ter instalados o Docker Engine com Compose v2, Git, firewall local e o próprio servidor **Ollama** em execução. Esta etapa prepara tudo do zero e valida que a API do Ollama já responde em `127.0.0.1:11434`.',
           description:
-            'Configura o motor local Ollama, valida integridade da versão e compila todas as imagens Docker da arquitetura ARTEX dentro de uma VM isolada.',
+            'Instala os pré-requisitos obrigatórios da máquina (Docker, Compose, Git, UFW e Ollama) antes de qualquer configuração do ARTEX.',
           prerequisites: [
-            'Linux Ubuntu 22.04/24.04 ou Kali em VM isolada com Docker Engine 24+, Docker Compose v2 e Git.',
-            '16 GB RAM (ou 8 GB se usar API Cloud) e Ollama instalado se executar 100% offline.',
-            'Rede sem encaminhamento para ativos reais externos.',
+            'Sistema operativo: Ubuntu 22.04/24.04 LTS, Debian 12, Kali Linux ou Windows 11 com WSL2 (Ubuntu) numa VM isolada de laboratório.',
+            'Recursos mínimos: 4 vCPUs, 16 GB RAM e 40 GB SSD livres para correr Ollama local (`qwen2.5:14b` ou `qwen2.5:3b` em máquinas com 8 GB RAM / sem GPU).',
+            'Opcional (Aceleração GPU NVIDIA): driver proprietário NVIDIA instalado (`nvidia-smi` funcional) para inferência rápida; em CPU funciona mas é mais lento.',
+            'Acesso `sudo` na VM e rede isolada sem encaminhamento para a LAN corporativa ou ativos externos.',
           ],
           code: {
-            title: 'Preparação do Ollama Local, Verificação v0.7.2+ e Build ARTEX (Bash)',
+            title: '01_preparar_maquina_docker_ollama.sh — Tudo Antes do ARTEX (Bash)',
             language: 'bash',
             explanation:
-              'Ajusta o serviço `systemd` do Ollama para aceitar pedidos dos contentores Docker com contexto 16k, clona uma edição auditada, confirma correções de hardening e compila as 4 imagens do ARTEX.',
-            code: `# 1. Configurar Ollama no host para aceitar pedidos da bridge Docker (contexto 16k)
+              'Verifica recursos de hardware/GPU, instala utilitários base e Docker Compose v2, instala o Ollama oficial na máquina, protege a porta 11434 com firewall e testa se o daemon Ollama responde.',
+            code: `# 1. Verificar recursos da máquina (RAM, disco e eventual GPU NVIDIA)
+free -h && df -h /
+nvidia-smi || echo "Sem GPU NVIDIA detetada — usar modelo leve (ex.: qwen2.5:3b) ou API externa"
+
+# 2. Atualizar índices e instalar ferramentas base + firewall UFW
+sudo apt-get update && sudo apt-get install -y curl git ca-certificates ufw
+
+# 3. Instalar Docker Engine + Docker Compose v2 (caso ainda não existam)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+# Nota: execute 'newgrp docker' (ou reinicie a sessão SSH) para usar docker sem sudo
+
+# 4. Instalar o Ollama nativamente na máquina Linux/WSL2
+curl -fsSL https://ollama.com/install.sh | sh
+sudo systemctl enable --now ollama
+
+# 5. Bloquear porta 11434 de fora da máquina (permitir apenas localhost / bridge Docker)
+sudo ufw allow 22/tcp
+sudo ufw deny in on eth0 to any port 11434 proto tcp || true
+sudo ufw --force enable
+
+# 6. Validar que Docker, Git e Ollama já estão funcionais ANTES de avançar
+git --version && docker --version && docker compose version
+ollama --version && curl -s http://127.0.0.1:11434/`,
+          },
+          commandDetails: [
+            {
+              command: 'free -h && df -h / && (nvidia-smi || echo "Modo CPU")',
+              executionMode: 'Terminal da VM Linux antes de instalar qualquer software',
+              purpose: 'Confirma memória RAM (16 GB recomendado para 14B; 8 GB para 3B), espaço em disco (>= 40 GB) e presença de GPU NVIDIA.',
+              expectedResult: 'Mostra memória/disco disponíveis e estado da GPU (ou indicação de modo CPU).',
+            },
+            {
+              command: 'curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker "$USER"',
+              executionMode: 'Terminal com `sudo` (seguido de `newgrp docker` ou novo login)',
+              purpose: 'Instala Docker Engine, Buildx e Docker Compose v2 e dá permissão ao utilizador atual para gerir contentores.',
+              expectedResult: '`docker compose version` responde sem erro de permissão no `/var/run/docker.sock`.',
+            },
+            {
+              command: 'curl -fsSL https://ollama.com/install.sh | sh && sudo systemctl enable --now ollama',
+              executionMode: 'Terminal Linux (em WSL2 sem systemd ativo, arrancar em segundo plano com `ollama serve &`)',
+              purpose: 'Descarrega e instala o binário oficial do Ollama, configura o utilizador `ollama` e ativa o serviço de inferência local.',
+              expectedResult: '`systemctl status ollama` ativo (`active (running)`) e `curl -s http://127.0.0.1:11434/` devolve `Ollama is running`.',
+            },
+          ],
+          howToRun: [
+            'Confirme primeiro RAM, disco e GPU no bloco 1 para decidir se vai usar o modelo `qwen2.5:14b` (GPU 12+ GB ou 32 GB RAM) ou `qwen2.5:3b` (8 GB RAM / CPU).',
+            'Execute os blocos 2 e 3 para preparar `git`, `ufw` e `docker`; depois corra `newgrp docker` para ativar o grupo sem reiniciar.',
+            'Execute o bloco 4 para instalar o **Ollama** na máquina (se estiver em macOS ou Windows nativo fora do WSL2, instale via instalador oficial em `ollama.com` antes de prosseguir).',
+            'Corra o bloco 6 e só avance para a etapa seguinte quando `curl -s http://127.0.0.1:11434/` imprimir `Ollama is running`.',
+          ],
+          expectedOutput: `git version 2.43.0
+Docker version 27.x.x
+Docker Compose version v2.3x.x
+ollama version is 0.5.x
+Ollama is running`,
+          verificationCriteria: [
+            '`docker compose version` e `git --version` respondem sem pedir `sudo`.',
+            '`ollama --version` responde e `curl -s http://127.0.0.1:11434/` imprime `Ollama is running`.',
+            'A porta `11434` não está exposta publicamente na placa de rede externa.',
+          ],
+        },
+        {
+          phase: 'Instalar',
+          appName: 'Ollama Contexto 16k + Modelo + Build ARTEX v0.7.2+',
+          title: 'Expor Ollama à bridge Docker (contexto 16k), descarregar modelo e compilar imagens ARTEX',
+          whatIsIt:
+            'Com o Docker, Git e Ollama já instalados na máquina (Etapa 01), ajusta-se o serviço `ollama` para escutar pedidos vindos da rede Docker interna (`0.0.0.0` + `OLLAMA_CONTEXT_LENGTH=16384`), descarrega-se o modelo LLM local, clona-se a edição comunitária auditada verificando versão `>= v0.7.2` (fix `CVE-2026-151927` e *never-lists* de egress) e compilam-se as 4 imagens do ARTEX.',
+          description:
+            'Configura a janela de contexto 16k do Ollama para os contentores Docker, faz pull do modelo local e compila o ARTEX.',
+          prerequisites: [
+            'Etapa 01 concluída com sucesso (`Docker`, `Compose v2`, `Git` e `Ollama is running` confirmados na máquina).',
+            'Firewall ativa a proteger a interface externa da porta `11434` antes de definir `OLLAMA_HOST=0.0.0.0`.',
+          ],
+          code: {
+            title: '02_configurar_ollama_16k_e_compilar_artex.sh — Modelo + Build ARTEX (Bash)',
+            language: 'bash',
+            explanation:
+              'Configura o systemd override do Ollama com janela de 16k tokens, descarrega o modelo local (`qwen2.5:14b` ou `3b`), valida a tag auditada `>= v0.7.2` e compila plano de controlo + workers.',
+            code: `# 1. Configurar Ollama já instalado para aceitar ligações dos contentores Docker (contexto 16k)
 sudo mkdir -p /etc/systemd/system/ollama.service.d
 sudo tee /etc/systemd/system/ollama.service.d/override.conf > /dev/null << 'EOF'
 [Service]
@@ -207,24 +287,49 @@ Environment="OLLAMA_HOST=0.0.0.0"
 Environment="OLLAMA_CONTEXT_LENGTH=16384"
 EOF
 sudo systemctl daemon-reload && sudo systemctl restart ollama
-ollama pull qwen2.5:14b   # ou qwen2.5:3b em máquinas com menos RAM/VRAM
 
-# 2. Clonar edição comunitária auditada e verificar versão >= v0.7.2 (fix CVE-2026-151927 + egress never-list)
+# 2. Descarregar modelo local e confirmar na API REST do Ollama
+ollama pull qwen2.5:14b   # alternativa leve (8 GB RAM / CPU): ollama pull qwen2.5:3b
+curl -s http://127.0.0.1:11434/api/tags | head -c 250 && echo ""
+
+# 3. Clonar edição comunitária auditada e verificar versão >= v0.7.2 (fix CVE-2026-151927 + egress never-list)
 git clone https://github.com/BaaRai/ARTEX.git artex-lab
 cd artex-lab
 git describe --tags --always && git log -n 3 --oneline
 cp .env.example .env
 
-# 3. Construir plano de controlo + imagens build-only dos workers e artex-egress-proxy
+# 4. Construir plano de controlo + imagens build-only dos workers e artex-egress-proxy
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy`,
           },
+          commandDetails: [
+            {
+              command: 'sudo systemctl daemon-reload && sudo systemctl restart ollama',
+              executionMode: 'Terminal Linux após criar `/etc/systemd/system/ollama.service.d/override.conf`',
+              purpose: 'Aplica `OLLAMA_HOST=0.0.0.0` (necessário para o contentor `artex` alcançar o Ollama via `host.docker.internal`) e aumenta o contexto para `16384` tokens.',
+              expectedResult: '`ss -tulnp | grep 11434` mostra `*:11434` em escuta.',
+            },
+            {
+              command: 'ollama pull qwen2.5:14b',
+              executionMode: 'Terminal local com o serviço Ollama em execução (ou `qwen2.5:3b` para hardware modesto)',
+              purpose: 'Descarrega os pesos locais para inferência 100% privada sem enviar mapas de rede nem HTTP dumps para APIs públicas.',
+              expectedResult: '`ollama list` mostra o modelo pronto e `curl -s http://127.0.0.1:11434/api/tags` devolve o JSON do modelo.',
+            },
+            {
+              command: 'docker compose build artex artex-runner && docker compose --profile build-only build artex-worker artex-egress-proxy',
+              executionMode: 'Terminal dentro da pasta `artex-lab` após validar `git describe` (`>= v0.7.2`)',
+              purpose: 'Compila separadamente os serviços permanentes (`artex`, `artex-runner`) e as imagens efémeras lançadas por demanda (`artex-worker`, `artex-egress-proxy`).',
+              expectedResult: 'As 4 imagens locais `artex-lab-*` ficam criadas em `docker images | grep artex`.',
+            },
+          ],
           howToRun: [
-            'Execute o bloco 1 apenas se optar por correr modelos localmente com Ollama (bloqueie a porta `11434` na interface externa com `ufw deny in on eth0 to any port 11434`).',
-            'No bloco 2, confirme por `git describe` / `git log` que está numa versão `>= v0.7.2` antes de compilar.',
-            'Valide as imagens criadas executando `docker images | grep artex`.',
+            'Antes de aplicar `OLLAMA_HOST=0.0.0.0`, confirme que a firewall da Etapa 01 está ativa ou que a VM está em rede privada Host-Only.',
+            'Escolha `qwen2.5:14b` (GPU/32 GB RAM) ou `qwen2.5:3b` (CPU/8–16 GB RAM) e valide com `ollama list`.',
+            'No bloco 3, confirme por `git describe` / `git log` que está numa versão `>= v0.7.2` antes de compilar.',
+            'Valide as 4 imagens criadas executando `docker images | grep artex`.',
           ],
           expectedOutput: `pulling manifest ... success (qwen2.5:14b)
+{"models":[{"name":"qwen2.5:14b","model":"qwen2.5:14b",...}]}
 v0.7.2
 [+] Building 42.3s (18/18) FINISHED
 artex-lab-artex               latest   ...   485MB
@@ -232,7 +337,7 @@ artex-lab-artex-runner        latest   ...   210MB
 artex-lab-artex-worker        latest   ...   1.42GB
 artex-lab-artex-egress-proxy  latest   ...   145MB`,
           verificationCriteria: [
-            '`ollama list` exibe o modelo escolhido pronto e `ss -tulnp | grep 11434` mostra escuta local ativa.',
+            '`ollama list` exibe o modelo escolhido pronto e `curl -s http://127.0.0.1:11434/api/tags` responde com JSON válido.',
             'Versão confirmada `>= v0.7.2` e as quatro imagens (`artex`, `artex-runner`, `artex-worker`, `artex-egress-proxy`) construídas sem erros.',
           ],
         },
@@ -245,7 +350,7 @@ artex-lab-artex-egress-proxy  latest   ...   145MB`,
           description:
             'Liga a base de dados, o orquestrador de runners com travões de autonomia e o servidor Go/Next.js.',
           prerequisites: [
-            'Imagens compiladas na etapa anterior e Ollama ativo.',
+            'Imagens compiladas na etapa anterior e Ollama com modelo descarregado e ativo.',
           ],
           code: {
             title: 'Configuração .env com Travões de Autonomia & Arranque da Stack (Bash)',
@@ -270,6 +375,20 @@ docker compose up -d
 docker compose ps
 docker compose logs artex | grep -i "Setup token"`,
           },
+          commandDetails: [
+            {
+              command: 'docker compose up -d',
+              executionMode: 'Terminal dentro da pasta `artex-lab` após configurar `.env`',
+              purpose: 'Inicia PostgreSQL 16 (grafos), `artex` (servidor Go + UI Next.js `:8787`) e `artex-runner` (orquestrador de workers).',
+              expectedResult: 'Os três contentores passam a estado `Up (healthy)` em ~10–15 segundos.',
+            },
+            {
+              command: 'docker compose logs artex | grep -i "Setup token"',
+              executionMode: 'Terminal local consultando o bootstrap log do servidor `artex`',
+              purpose: 'Extrai o token único gerado no primeiro arranque para criar o utilizador administrador local em `http://127.0.0.1:8787/setup`.',
+              expectedResult: 'Imprime linha com `Setup token: arx_setup_...`.',
+            },
+          ],
           howToRun: [
             'Ajuste `LLM_MODEL` caso tenha descarregado `qwen2.5:3b` ou outra variante no Ollama e mantenha `ARTEX_MAX_PLANNER_CYCLES` baixo em laboratório.',
             'Corra `docker compose up -d` e aguarde ~10 segundos até o PostgreSQL completar a inicialização.',
@@ -317,6 +436,26 @@ docker ps --filter "name=artex"
 docker rm -f lab-juice-shop
 docker compose down -v`,
           },
+          commandDetails: [
+            {
+              command: 'docker run -d --name lab-juice-shop --network artex-lab_default bkimminich/juice-shop',
+              executionMode: 'Terminal local sem `-p` (expõe porta 3000 apenas dentro da rede Docker interna)',
+              purpose: 'Cria um alvo Web intencionalmente vulnerável acessível pelo nome DNS interno `http://lab-juice-shop:3000` sem expor à rede externa.',
+              expectedResult: '`docker ps` mostra `lab-juice-shop` ativo na rede `artex-lab_default`.',
+            },
+            {
+              command: 'docker compose logs -f --tail=40 artex-runner',
+              executionMode: 'Terminal local acompanhando o loop Planner-Worker em tempo real',
+              purpose: 'Observa os ciclos limpos do Planner, criação de `intents`, arranque dos `artex-worker` efémeros e provas gravadas pelo proxy MITM.',
+              expectedResult: 'Registos `[asset-graph]` e `[exploration-graph] verified finding with MITM proof_id=...`.',
+            },
+            {
+              command: 'docker rm -f lab-juice-shop && docker compose down -v',
+              executionMode: 'Terminal local no encerramento da sessão de laboratório',
+              purpose: 'Remove o alvo de treino, pára todos os contentores do ARTEX e apaga volumes temporários de sessões anteriores.',
+              expectedResult: '`docker ps` já não lista contentores do laboratório.',
+            },
+          ],
           howToRun: [
             'Arranque `lab-juice-shop` apenas na rede interna Docker (sem `-p 3000:3000` para não expor na rede física).',
             'Na UI web (`http://127.0.0.1:8787`), crie a tarefa apontada a `http://lab-juice-shop:3000`, teste pausar e enviar uma instrução pelo *Chat Agent* e observe a atualização do *Asset Graph* e *Exploration Graph*.',
