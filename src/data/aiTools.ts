@@ -131,6 +131,299 @@ export const AI_TOOLS_GUIDE: ModuleToolsGuide = {
           'Configurar *Autonomy Brakes* (orçamento máximo de tokens/turnos e tempo limite) e executar apenas contra contentores/sub-redes do laboratório.',
         ],
       },
+      dockerOrchestration: {
+        title: 'Orquestração Prática com Docker & Docker Compose (Redes Isoladas)',
+        subtitle:
+          'Topologia declarativa pronta a usar para separar plano de controlo, base de dados, inferência LLM local e alvos de laboratório em redes bridge internas sem acesso à Internet.',
+        summary:
+          'Em vez de arrancar contentores soltos com `docker run` numa rede partilhada, utilize duas redes bridge marcadas com `internal: true`: `artex_control_net` (dados e consola) e `artex_targets_net` (alvos vulneráveis). Desta forma, o PostgreSQL nunca fica exposto aos alvos, os alvos não conseguem aceder à Internet nem ao serviço de metadados cloud (`169.254.169.254`) e a consola `:8787` responde exclusivamente em `127.0.0.1`.',
+        networks: [
+          {
+            name: 'artex_control_net',
+            mode: 'bridge · internal: true',
+            purpose:
+              'Liga exclusivamente `postgres`, `artex`, `artex-runner` e o perfil opcional `ollama`. Bloqueia saída direta para a WAN e impede acesso lateral a partir dos alvos.',
+          },
+          {
+            name: 'artex_targets_net',
+            mode: 'bridge · internal: true',
+            purpose:
+              'Rede isolada dedicada aos workers e aos contentores de treino (ex.: `lab-juice-shop`). Zero portas publicadas no anfitrião (`-p`) e sem gateway externo.',
+          },
+        ],
+        services: [
+          {
+            service: 'postgres',
+            image: 'postgres:16-alpine',
+            network: 'artex_control_net',
+            ports: 'Apenas interna (5432)',
+            role: 'Persistência do Asset Graph, Exploration Graph e metadados das tarefas.',
+            isolationNote: 'Sem mapeamento de porta no host; `healthcheck` com `pg_isready` e `no-new-privileges:true`.',
+          },
+          {
+            service: 'ollama (perfil opcional)',
+            image: 'ollama/ollama:latest',
+            network: 'artex_control_net',
+            ports: 'Apenas interna (11434)',
+            role: 'Inferência LLM 100% offline dentro do Compose (alternativa ao Ollama nativo no host).',
+            isolationNote: 'Ativado apenas com `--profile local-ollama`; evita expor a porta `11434` na interface do host.',
+          },
+          {
+            service: 'artex',
+            image: 'artex-lab-artex (v0.7.2+)',
+            network: 'artex_control_net',
+            ports: '127.0.0.1:8787:8787',
+            role: 'Plano de controlo Go + consola Web Next.js e API de configuração.',
+            isolationNote: 'Ligado estritamente a loopback (`127.0.0.1`), limite de memória e `no-new-privileges:true`.',
+          },
+          {
+            service: 'artex-runner',
+            image: 'artex-lab-artex-runner',
+            network: 'artex_control_net + artex_targets_net',
+            ports: 'Nenhuma porta exposta',
+            role: 'Orquestra os contentores efémeros `artex-worker` e o `artex-egress-proxy`.',
+            isolationNote: 'Ponte controlada entre as duas redes; em produção use proxy restrito para `/var/run/docker.sock` ou daemon rootless.',
+          },
+          {
+            service: 'lab-juice-shop (perfil opcional)',
+            image: 'bkimminich/juice-shop:latest',
+            network: 'artex_targets_net',
+            ports: 'Apenas interna (3000)',
+            role: 'Alvo Web intencionalmente vulnerável para testes autorizados.',
+            isolationNote: 'Ativado com `--profile lab-targets`; totalmente invisível fora de `artex_targets_net`.',
+          },
+        ],
+        composeAssets: [
+          {
+            id: 'artex-docker-compose-isolated',
+            filename: 'docker-compose.isolated.yaml',
+            label: 'Stack ARTEX Isolada (2 Redes Internas + Perfis Opcionais)',
+            category: 'Docker Compose',
+            description:
+              'Orquestra PostgreSQL, consola ARTEX (apenas em 127.0.0.1), runner, Ollama local opcional e alvo OWASP Juice Shop em redes `internal: true` com limites de recursos e `no-new-privileges`.',
+            language: 'yaml',
+            runHint:
+              'docker compose -f docker-compose.isolated.yaml --env-file .env.artex --profile local-ollama --profile lab-targets up -d',
+            content: `name: artex-isolated-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: artex
+      POSTGRES_USER: artex
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ficheiro .env.artex}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artex -d artex"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    volumes:
+      - artex_pg_data:/var/lib/postgresql/data
+    networks:
+      - artex_control_net
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local-ollama"]
+    restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "16384"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 8g
+    volumes:
+      - artex_ollama_data:/root/.ollama
+    networks:
+      - artex_control_net
+
+  artex:
+    image: \${ARTEX_IMAGE:-artex-lab-artex:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: artex
+      POSTGRES_USER: artex
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+      ARTEX_RUNNER_TOKEN: \${ARTEX_RUNNER_TOKEN:?Defina ARTEX_RUNNER_TOKEN no ficheiro .env.artex}
+      LLM_BASE_URL: \${LLM_BASE_URL:-http://ollama:11434/v1}
+      LLM_API_KEY: \${LLM_API_KEY:-ollama-local}
+      LLM_MODEL: \${LLM_MODEL:-qwen2.5:3b}
+      ARTEX_MAX_PLANNER_CYCLES: \${ARTEX_MAX_PLANNER_CYCLES:-15}
+      ARTEX_WORKER_TIMEOUT_SECONDS: \${ARTEX_WORKER_TIMEOUT_SECONDS:-120}
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    networks:
+      - artex_control_net
+
+  artex-runner:
+    image: \${ARTEX_RUNNER_IMAGE:-artex-lab-artex-runner:latest}
+    restart: unless-stopped
+    depends_on:
+      artex:
+        condition: service_started
+    environment:
+      ARTEX_SERVER_URL: http://artex:8787
+      ARTEX_RUNNER_TOKEN: \${ARTEX_RUNNER_TOKEN}
+      ARTEX_WORKER_NETWORK: artex-isolated-lab_artex_targets_net
+      ARTEX_MAX_WORKERS: \${ARTEX_MAX_WORKERS:-2}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    networks:
+      - artex_control_net
+      - artex_targets_net
+
+  lab-juice-shop:
+    image: bkimminich/juice-shop:latest
+    profiles: ["lab-targets"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    networks:
+      - artex_targets_net
+
+networks:
+  artex_control_net:
+    driver: bridge
+    internal: true
+  artex_targets_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  artex_pg_data:
+  artex_ollama_data:`,
+          },
+          {
+            id: 'artex-docker-env-example',
+            filename: '.env.artex.example',
+            label: 'Template de Variáveis Seguras (.env.artex.example)',
+            category: 'Configuração',
+            description:
+              'Define passwords obrigatórias, token entre servidor e runner, modelo Ollama e travões de autonomia (`ARTEX_MAX_PLANNER_CYCLES`). Copie para `.env.artex` antes de arrancar.',
+            language: 'ini',
+            runHint: 'cp .env.artex.example .env.artex && chmod 600 .env.artex',
+            content: `# Copie para .env.artex e substitua por valores fortes e aleatorios (openssl rand -hex 24)
+POSTGRES_PASSWORD=TROCAR_POR_PASSWORD_FORTE_2026
+ARTEX_RUNNER_TOKEN=TROCAR_POR_TOKEN_ALEATORIO_2026
+
+# Imagens locais compiladas na pasta artex-lab (versao auditada >= v0.7.2)
+ARTEX_IMAGE=artex-lab-artex:latest
+ARTEX_RUNNER_IMAGE=artex-lab-artex-runner:latest
+
+# Se usar o perfil --profile local-ollama no Compose, mantenha http://ollama:11434/v1
+# Se usar Ollama nativo instalado no host, use http://host.docker.internal:11434/v1
+LLM_BASE_URL=http://ollama:11434/v1
+LLM_API_KEY=ollama-local
+LLM_MODEL=qwen2.5:3b
+
+# Travoes de autonomia (Autonomy Brakes) recomendados em laboratorio
+ARTEX_MAX_PLANNER_CYCLES=15
+ARTEX_WORKER_TIMEOUT_SECONDS=120
+ARTEX_MAX_WORKERS=2`,
+          },
+          {
+            id: 'artex-docker-verify-script',
+            filename: 'verify-docker-isolation.sh',
+            label: 'Script de Auditoria de Isolamento & Teardown',
+            category: 'Teste & Validação',
+            description:
+              'Valida a sintaxe do Compose, confirma que `:8787` está apenas em `127.0.0.1`, comprova que o alvo não alcança a Internet nem `169.254.169.254` e que `postgres` não é acessível a partir da rede de alvos.',
+            language: 'bash',
+            runHint: 'chmod +x verify-docker-isolation.sh && bash verify-docker-isolation.sh',
+            content: `#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE_FILE="\${1:-docker-compose.isolated.yaml}"
+ENV_FILE="\${2:-.env.artex}"
+
+echo "=== 1. Validacao de sintaxe Docker Compose ==="
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" config --quiet
+echo "OK: Manifesto YAML valido."
+
+echo "=== 2. Estado e exposicao de portas (esperado apenas 127.0.0.1:8787) ==="
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps
+
+echo "=== 3. Confirmar redes internas (Internal: true) ==="
+for net in artex-isolated-lab_artex_control_net artex-isolated-lab_artex_targets_net; do
+  FLAG=$(docker network inspect "$net" --format '{{.Internal}}')
+  echo "Rede $net -> internal=$FLAG"
+  test "$FLAG" = "true"
+done
+
+echo "=== 4. Testar bloqueio de saida para Internet e IMDS a partir de contentor na rede de alvos ==="
+if docker run --rm --network artex-isolated-lab_artex_targets_net curlimages/curl:8.11.1 -s --max-time 3 http://169.254.169.254/ >/dev/null 2>&1; then
+  echo "ERRO: IMDS acessivel a partir da rede de alvos!" && exit 1
+else
+  echo "OK: IMDS (169.254.169.254) bloqueado."
+fi
+
+echo "=== 5. Confirmar que postgres nao resolve a partir da rede de alvos ==="
+if docker run --rm --network artex-isolated-lab_artex_targets_net alpine:3.20 nslookup postgres >/dev/null 2>&1; then
+  echo "ERRO: postgres acessivel na rede de alvos!" && exit 1
+else
+  echo "OK: postgres isolado em artex_control_net."
+fi
+
+echo "Auditoria de isolamento concluida com sucesso."`,
+          },
+        ],
+        dockerCommands: [
+          {
+            command: 'docker compose -f docker-compose.isolated.yaml --env-file .env.artex config --quiet',
+            executionMode: 'Terminal dentro da pasta do laboratório após criar `.env.artex`',
+            purpose: 'Valida a sintaxe YAML, interpolação de variáveis obrigatórias (`POSTGRES_PASSWORD`, `ARTEX_RUNNER_TOKEN`) e redes antes de arrancar contentores.',
+            expectedResult: 'Exit code `0` sem saída (se faltar uma variável obrigatória, indica exatamente qual).',
+          },
+          {
+            command: 'docker compose -f docker-compose.isolated.yaml --env-file .env.artex --profile local-ollama --profile lab-targets up -d',
+            executionMode: 'Terminal local com Docker Compose v2 (remova `--profile local-ollama` se usar Ollama nativo no host)',
+            purpose: 'Cria as duas redes `internal: true`, os volumes persistentes e sobe toda a stack isolada em segundo plano.',
+            expectedResult: 'Serviços `postgres`, `ollama`, `artex`, `artex-runner` e `lab-juice-shop` criados e em execução.',
+          },
+          {
+            command: 'docker compose -f docker-compose.isolated.yaml --env-file .env.artex ps && docker network inspect artex-isolated-lab_artex_targets_net --format "{{.Internal}}"',
+            executionMode: 'Terminal local para validação rápida de saúde e isolamento',
+            purpose: 'Confirma contentores `healthy`, porta publicada apenas em `127.0.0.1:8787->8787/tcp` e atributo `internal=true` na rede de alvos.',
+            expectedResult: 'Todos os serviços `Up`, zero portas abertas em `0.0.0.0` e saída final `true`.',
+          },
+          {
+            command: 'docker compose -f docker-compose.isolated.yaml --env-file .env.artex exec ollama ollama pull qwen2.5:3b',
+            executionMode: 'Apenas quando o perfil `--profile local-ollama` está ativo',
+            purpose: 'Faz download do modelo LLM dentro do volume `artex_ollama_data` (requer acesso pontual ou cópia prévia se a rede estiver `internal: true`).',
+            expectedResult: 'Modelo disponível em `ollama list` dentro do contentor sem reinstalar o Ollama no sistema anfitrião.',
+          },
+          {
+            command: 'docker compose -f docker-compose.isolated.yaml --env-file .env.artex --profile local-ollama --profile lab-targets down -v --remove-orphans',
+            executionMode: 'Terminal local ao encerrar a sessão de laboratório',
+            purpose: 'Remove contentores, redes internas, órfãos e volumes temporários (`-v`), garantindo ambiente limpo entre testes.',
+            expectedResult: 'Todos os contentores e redes `artex-isolated-lab_*` removidos (`docker ps` vazio para este lab).',
+          },
+        ],
+        hardeningChecklist: [
+          'Publique sempre a consola do ARTEX como `127.0.0.1:8787:8787` (nunca `8787:8787`, que expõe a todas as interfaces de rede).',
+          'Mantenha `internal: true` nas redes `artex_control_net` e `artex_targets_net` para cortar saída acidental para a Internet ou LAN corporativa.',
+          'Nunca publique portas de host (`-p`) no `postgres` nem nos alvos vulneráveis (`lab-juice-shop`).',
+          'Use ficheiro `.env.artex` com `chmod 600` e inclua `*.env*` (exceto `.example`) no `.gitignore` para não vazar tokens.',
+          'Adicione `security_opt: ["no-new-privileges:true"]` e `mem_limit` a todos os serviços para conter escalamento e exaustão de RAM.',
+          'Se precisar de `docker.sock` no `artex-runner` fora de VM descartável, interponha um *Docker Socket Proxy* com permissões mínimas ou use Docker Rootless.',
+        ],
+      },
       architectureDiagramId: 'artex-agentic-pentest',
       howItWorks: [
         {

@@ -22,6 +22,8 @@ import { module20 } from './modules/module20';
 import { module21 } from './modules/module21';
 import { module22 } from './modules/module22';
 import { module23 } from './modules/module23';
+import { module24 } from './modules/module24';
+import { module25 } from './modules/module25';
 import { ChapterEnrichmentMap } from './enrichments/types';
 import { enrichM01_03 } from './enrichments/enrichM01_03';
 import { enrichM04_06 } from './enrichments/enrichM04_06';
@@ -36,6 +38,8 @@ import { MODERN_PRACTICE_BY_MODULE } from './enrichments/modernPractice';
 import { ALL_MODULE_PROJECTS } from './projects';
 import { setupGuides01_08 } from './setup/setupGuides01_08';
 import { setupGuides09_15 } from './setup/setupGuides09_15';
+import { setupGuide24 } from './setup/setupGuide24';
+import { setupGuide25 } from './setup/setupGuide25';
 import { EXTRA_LABS_01_15 } from './setup/extraLabs01_15';
 import { applySetupDetails } from './setup/setupDetailsIndex';
 import { EXTRA_TABLES_CALLOUTS } from './enrichments/enrichTables01_15';
@@ -55,6 +59,8 @@ const ALL_ENRICHMENTS: ChapterEnrichmentMap = {
 const ALL_SETUP_GUIDES = {
   ...setupGuides01_08,
   ...setupGuides09_15,
+  ...setupGuide24,
+  ...setupGuide25,
 };
 
 function enrichModule(mod: ModuleData): ModuleData {
@@ -125,6 +131,8 @@ const RAW_MODULES: ModuleData[] = [
   module21,
   module22,
   module23,
+  module24,
+  module25,
 ];
 
 export const MODULES: ModuleData[] = RAW_MODULES.map(enrichModule);

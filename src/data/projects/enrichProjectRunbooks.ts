@@ -458,6 +458,46 @@ python3 -c "print('Sandbox AI & Ciberseguranca pronto')"`,
     uiOrTargetLabel: 'Open WebUI (`http://localhost:3008`) & relatórios JSONL de avaliação Red Team',
     verificationTip: 'Valide sempre tanto payloads benignos (para medir falsos positivos) como payloads adversariais (para comprovar bloqueio).',
   },
+  'engenharia-publica-db-devops-seg-ai': {
+    envFolder: '~/labs/mod24-public-eng',
+    starterPrerequisites: [
+      'Python 3.11+ para sanitização RGPD e testes do gateway de IA',
+      'Cliente SQL (`psql` / `mysql` / `sqlcmd`) ou Docker para testar queries e índices',
+    ],
+    fullStackPrerequisites: [
+      'Docker Compose do separador "Instalar, Configurar e Testar" ativo (`m24-postgres:5434`, `m24-mysql:3308` e opcional `--profile mssql`)',
+      'Artefactos `azure-pipelines.yml`, `rgpd_controls_baseline.yaml` e `verify-mod24-lab.sh` descarregados',
+    ],
+    bootstrapCmd: `mkdir -p ~/labs/mod24-public-eng && cd ~/labs/mod24-public-eng
+docker compose -f docker-compose.yaml up -d
+bash verify-mod24-lab.sh`,
+    bootstrapExplanation:
+      'Inicia os motores relacionais PostgreSQL 17 e MySQL 8.4 em rede isolada e valida a baseline RGPD/DevOps.',
+    bootstrapExpected:
+      'Contentores m24-postgres e m24-mysql em estado `(healthy)` e `verify-mod24-lab.sh` concluído com exit code `0`.',
+    uiOrTargetLabel: 'PostgreSQL (`127.0.0.1:5434`), MySQL (`127.0.0.1:3308`) e output `EXPLAIN ANALYZE`',
+    verificationTip: 'Confirme sempre ausência de dados pessoais em claro (NIF/email/IBAN) e valide o plano de execução antes e depois da otimização.',
+  },
+  'engenharia-publica-software-webservices': {
+    envFolder: '~/labs/mod25-software-ws',
+    starterPrerequisites: [
+      'Python 3.11+ e navegador moderno (para testes de XML/SOAP, claims JWT e HTML5/CSS3/ES6+)',
+      'Opcional: Java 17+, PHP 8.2+, .NET 8 ou Node.js 20+ conforme a stack backend escolhida',
+    ],
+    fullStackPrerequisites: [
+      'Docker Compose do separador "Instalar, Configurar e Testar" ativo (`m25-swagger-ui:8090` e `m25-wiremock:8092`)',
+      'Contrato `openapi.yaml`, envelope `pedido_soap_exemplo.xml` e SoapUI Open Source para testes funcionais',
+    ],
+    bootstrapCmd: `mkdir -p ~/labs/mod25-software-ws && cd ~/labs/mod25-software-ws
+docker compose -f docker-compose.yaml up -d
+bash verify-mod25-lab.sh`,
+    bootstrapExplanation:
+      'Sobe o Swagger UI servindo `openapi.yaml` e o servidor Mock WireMock para validar integrações REST/OOAPI e SOAP/XML.',
+    bootstrapExpected:
+      'Swagger UI acessível em `http://127.0.0.1:8090`, WireMock na porta `8092` e XML SOAP validado sem erros.',
+    uiOrTargetLabel: 'Swagger UI (`http://127.0.0.1:8090`), WireMock (`8092`) e suites SoapUI',
+    verificationTip: 'Valide sempre códigos HTTP semânticos (`200/201/401/403/404/422`), claims JWT (`iss`, `aud`, `exp`, `scope`) e proteção contra XSS/XXE.',
+  },
 };
 
 function extractFilenameFromBlueprintTitle(title: string, language: CodeLanguage): string {

@@ -267,6 +267,26 @@ export interface ModuleToolRealWorldUsage {
   categories: ModuleToolUsageCategory[];
 }
 
+export interface ModuleToolDockerServiceItem {
+  service: string;
+  image: string;
+  network: string;
+  ports: string;
+  role: string;
+  isolationNote: string;
+}
+
+export interface ModuleToolDockerOrchestration {
+  title: string;
+  subtitle: string;
+  summary: string;
+  networks: { name: string; mode: string; purpose: string }[];
+  services: ModuleToolDockerServiceItem[];
+  composeAssets: DownloadableLabAsset[];
+  dockerCommands: SetupCommandDetail[];
+  hardeningChecklist: string[];
+}
+
 export interface ModuleToolDoc {
   id: string;
   name: string;
@@ -278,6 +298,7 @@ export interface ModuleToolDoc {
   recentUpdates?: ModuleToolRecentUpdates;
   realWorldUsage?: ModuleToolRealWorldUsage;
   labRequirements?: ModuleToolLabRequirements;
+  dockerOrchestration?: ModuleToolDockerOrchestration;
   architectureDiagramId?: DiagramId;
   howItWorks: ModuleToolComponent[];
   comparisonTable?: ComparisonTable;

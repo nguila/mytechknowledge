@@ -1601,6 +1601,291 @@ export function ModuleOverviewView({
                 </div>
               )}
 
+              {/* Orquestração Prática Docker & Docker Compose */}
+              {tool.dockerOrchestration && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <Layers className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                      <div>
+                        <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                          {tool.dockerOrchestration.title}
+                        </h4>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                          {tool.dockerOrchestration.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300">
+                      Docker Compose v2 · Isolado
+                    </span>
+                  </div>
+
+                  <p className="mt-3 rounded-lg border border-slate-200/90 bg-slate-50/75 px-4 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-800/35 dark:text-slate-300">
+                    {tool.dockerOrchestration.summary}
+                  </p>
+
+                  {/* Redes Isoladas */}
+                  <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {tool.dockerOrchestration.networks.map((net) => (
+                      <div
+                        key={net.name}
+                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <code className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                            {net.name}
+                          </code>
+                          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            {net.mode}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {net.purpose}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Mapa de Serviços */}
+                  <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-900 dark:border-slate-800 dark:bg-slate-900/80 dark:text-white">
+                      Serviços Orquestrados &amp; Fronteiras de Isolamento
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/40">
+                            <th className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-slate-100">Serviço</th>
+                            <th className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-slate-100">Rede(s)</th>
+                            <th className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-slate-100">Portas</th>
+                            <th className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-slate-100">Função</th>
+                            <th className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-slate-100">Nota de Isolamento</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                          {tool.dockerOrchestration.services.map((svc) => (
+                            <tr key={svc.service}>
+                              <td className="px-3.5 py-2.5 align-top">
+                                <div className="font-mono font-semibold text-slate-900 dark:text-white">
+                                  {svc.service}
+                                </div>
+                                <div className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                  {svc.image}
+                                </div>
+                              </td>
+                              <td className="px-3.5 py-2.5 align-top font-mono text-[11px] text-blue-700 dark:text-blue-400">
+                                {svc.network}
+                              </td>
+                              <td className="px-3.5 py-2.5 align-top font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                                {svc.ports}
+                              </td>
+                              <td className="px-3.5 py-2.5 align-top leading-relaxed text-slate-600 dark:text-slate-300">
+                                {svc.role}
+                              </td>
+                              <td className="px-3.5 py-2.5 align-top leading-relaxed text-slate-600 dark:text-slate-300">
+                                {svc.isolationNote}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Ficheiros Descarregáveis (Compose + .env + Script de Auditoria) */}
+                  <div className="mt-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                        <FileCode2 className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                        <span>Ficheiros Prontos para Descarregar (Compose, Variáveis e Teste de Isolamento)</span>
+                      </div>
+                      <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {tool.dockerOrchestration.composeAssets.length} ficheiros
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      {tool.dockerOrchestration.composeAssets.map((asset) => {
+                        const isPreviewOpen = previewAssetId === asset.id;
+                        const isSaved = downloadedAssetId === asset.id;
+                        return (
+                          <div
+                            key={asset.id}
+                            className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/35"
+                          >
+                            <div>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span
+                                  className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${ASSET_CATEGORY_STYLES[asset.category]}`}
+                                >
+                                  {asset.category}
+                                </span>
+                                <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                  {asset.filename}
+                                </span>
+                              </div>
+                              <h5 className="mt-2.5 font-display text-sm font-bold text-slate-900 dark:text-white">
+                                {asset.label}
+                              </h5>
+                              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                                {asset.description}
+                              </p>
+                              <div className="mt-3 rounded-md border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
+                                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  Como executar:
+                                </div>
+                                <code className="mt-0.5 block break-all font-mono text-[11px] text-blue-700 dark:text-blue-400">
+                                  {asset.runHint}
+                                </code>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadAsset(asset.id, asset.filename, asset.content)}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+                              >
+                                {isSaved ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Guardado</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Descarregar</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewAssetId(isPreviewOpen ? null : asset.id)}
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                              >
+                                {isPreviewOpen ? 'Ocultar' : 'Ver'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {previewAssetId && (() => {
+                      const activeAsset = tool.dockerOrchestration.composeAssets.find(
+                        (a) => a.id === previewAssetId
+                      );
+                      if (!activeAsset) return null;
+                      return (
+                        <div className="mt-4">
+                          <CodeBlock
+                            title={`${activeAsset.filename} — ${activeAsset.label}`}
+                            language={activeAsset.language}
+                            code={activeAsset.content}
+                            explanation={`Execução: ${activeAsset.runHint}`}
+                          />
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Comandos Práticos de Orquestração */}
+                  <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/35">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                        <Terminal className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+                        <span>Comandos Essenciais Docker Compose (Validar, Arrancar, Auditar e Limpar)</span>
+                      </div>
+                      <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {tool.dockerOrchestration.dockerCommands.length} comando(s)
+                      </span>
+                    </div>
+
+                    <div className="mt-3 space-y-3">
+                      {tool.dockerOrchestration.dockerCommands.map((cmd, cmdIdx) => {
+                        const cmdKey = `${tool.id}-docker-cmd-${cmdIdx}`;
+                        const isCmdCopied = copiedCmdKey === cmdKey;
+                        return (
+                          <div
+                            key={cmdKey}
+                            className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700/80 dark:bg-slate-900"
+                          >
+                            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-950 px-3.5 py-2 dark:border-slate-800">
+                              <code className="overflow-x-auto whitespace-nowrap font-mono text-xs font-medium text-sky-300">
+                                $ {cmd.command}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyCommand(cmdKey, cmd.command)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-700"
+                                aria-label="Copiar comando"
+                              >
+                                {isCmdCopied ? (
+                                  <>
+                                    <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                                    <span>Copiado</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                    <span>Copiar</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 p-3.5 text-xs md:grid-cols-3">
+                              <div>
+                                <div className="font-semibold text-blue-900 dark:text-blue-300">
+                                  Como é executado
+                                </div>
+                                <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                  {cmd.executionMode}
+                                </p>
+                              </div>
+                              <div>
+                                <div className="font-semibold text-slate-800 dark:text-slate-200">
+                                  O que faz este comando
+                                </div>
+                                <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                  {cmd.purpose}
+                                </p>
+                              </div>
+                              <div>
+                                <div className="font-semibold text-emerald-900 dark:text-emerald-300">
+                                  Resultado esperado
+                                </div>
+                                <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+                                  {cmd.expectedResult}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Checklist de Hardening Docker */}
+                  <div className="mt-4 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                    <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                      Regras Práticas de Hardening Docker &amp; Compose
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {tool.dockerOrchestration.hardeningChecklist.map((item, hIdx) => (
+                        <li key={hIdx} className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            aria-hidden="true"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
               {/* Como Funciona (Mecanismos Internos) */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center gap-2">

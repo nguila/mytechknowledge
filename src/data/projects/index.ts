@@ -7,6 +7,8 @@ import { projects20 } from './projects20';
 import { projects21 } from './projects21';
 import { projects22 } from './projects22';
 import { projects23 } from './projects23';
+import { projects24 } from './projects24';
+import { projects25 } from './projects25';
 import { starterProjects01_08 } from './starterProjects01_08';
 import { starterProjects09_16 } from './starterProjects09_16';
 import { starterProjects17_23_ai } from './starterProjects17_23_ai';
@@ -21,6 +23,8 @@ const BASE_MODULE_PROJECTS: Record<string, ModuleProject[]> = {
   ...projects21,
   ...projects22,
   ...projects23,
+  ...projects24,
+  ...projects25,
 };
 
 const STARTER_MODULE_PROJECTS: Record<string, ModuleProject[]> = {
