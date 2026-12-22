@@ -362,6 +362,47 @@ print("Numero do Processo extraido:", num)`,
         howToRun: ['Guarde como `parse_soap.py` e execute `python3 parse_soap.py`.'],
         expectedOutput: `Numero do Processo extraido: PROC-2026-00042`,
       },
+      {
+        id: 'm25-lab-resilient-rest',
+        title: 'Simular Cliente REST com Idempotency-Key e Retry Exponencial',
+        difficulty: 'Intermédio',
+        estimatedTime: '20 min',
+        whatIsIt: 'Demonstra lógica de repetição segura (*exponential backoff*) para erros transitórios HTTP `503` sem reenviar em erros de cliente (`422`).',
+        requirements: 'Python 3.11+ (sem dependências externas).',
+        code: {
+          title: 'retry_rest_demo.py — Retry Controlado & Idempotency-Key',
+          language: 'python',
+          code: `import uuid
+
+def enviar_com_retry(sim_statuses: list[int], max_tentativas: int = 3) -> dict:
+    idempotency_key = str(uuid.uuid4())
+    for tentativa in range(1, max_tentativas + 1):
+        status = sim_statuses[min(tentativa - 1, len(sim_statuses) - 1)]
+        espera_s = 0.2 * (2 ** (tentativa - 1))
+        print(f"Tentativa {tentativa} [Idempotency-Key={idempotency_key[:8]}] -> HTTP {status}")
+        if 200 <= status < 300:
+            return {"ok": True, "tentativas": tentativa, "idempotency_key": idempotency_key}
+        if 400 <= status < 500:
+            return {"ok": False, "erro": "Erro de cliente (nao repetir)", "status": status}
+        if tentativa < max_tentativas:
+            print(f"  Erro transitorio; aguardaria {espera_s:.1f}s antes de repetir...")
+    return {"ok": False, "erro": "Limite de tentativas excedido"}
+
+print("Cenario 503->201:", enviar_com_retry([503, 201]))
+print("Cenario 422:", enviar_com_retry([422, 201]))`,
+          explanation:
+            'Mostra porque nunca se deve repetir automaticamente pedidos `4xx` e como a `Idempotency-Key` evita registos duplicados em retries de `503`/timeout.',
+        },
+        howToRun: [
+          'Guarde como `retry_rest_demo.py` e execute `python3 retry_rest_demo.py`.',
+        ],
+        expectedOutput: `Tentativa 1 [Idempotency-Key=...] -> HTTP 503
+  Erro transitorio; aguardaria 0.2s antes de repetir...
+Tentativa 2 [Idempotency-Key=...] -> HTTP 201
+Cenario 503->201: {'ok': True, 'tentativas': 2, ...}
+Tentativa 1 [Idempotency-Key=...] -> HTTP 422
+Cenario 422: {'ok': False, 'erro': 'Erro de cliente (nao repetir)', 'status': 422}`,
+      },
     ],
   },
 };

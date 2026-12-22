@@ -403,6 +403,58 @@ SELECT id FROM processos_demo WHERE unidade_id = 3 AND estado = 'EM_ANALISE' ORD
 CREATE INDEX
 Index Scan using idx_proc_unidade_estado_data on processos_demo ...`,
       },
+      {
+        id: 'm24-lab-rgpd-audit',
+        title: 'Gerar Relatório de Auditoria de Logs (RGPD) e Verificar Contentores Não-Root',
+        difficulty: 'Intermédio',
+        estimatedTime: '20 min',
+        whatIsIt: 'Verifica rapidamente se algum ficheiro de log de exemplo contém NIF/email em claro e imprime relatório JSON auditável.',
+        requirements: 'Python 3.11+ (sem dependências externas).',
+        code: {
+          title: 'audit_logs_rgpd.py — Detetor de PII em Logs Aplicacionais',
+          language: 'python',
+          code: `import json
+import re
+from datetime import datetime, timezone
+
+REGRAS = {
+    "NIF_EXPOSTO": re.compile(r"\\b[1235689]\\d{8}\\b"),
+    "EMAIL_EXPOSTO": re.compile(r"\\b[\\w.-]+@[\\w.-]+\\.\\w+\\b"),
+}
+
+linhas_log = [
+    "INFO request_id=abc123 pedido criado com sucesso",
+    "WARN request_id=xyz789 falha ao notificar ana@exemplo.pt (NIF 234567890)",
+]
+
+achados = []
+for idx, linha in enumerate(linhas_log, start=1):
+    for regra, pattern in REGRAS.items():
+        if pattern.search(linha):
+            achados.append({"linha": idx, "tipo": regra})
+
+relatorio = {
+    "timestamp": datetime.now(timezone.utc).isoformat(),
+    "total_linhas": len(linhas_log),
+    "total_achados": len(achados),
+    "achados": achados,
+}
+print(json.dumps(relatorio, indent=2, ensure_ascii=False))`,
+          explanation:
+            'Deteta fugas acidentais de dados pessoais em logs sem nunca imprimir o dado pessoal real no relatório de auditoria.',
+        },
+        howToRun: [
+          'Guarde como `audit_logs_rgpd.py` e execute `python3 audit_logs_rgpd.py`.',
+        ],
+        expectedOutput: `{
+  "total_linhas": 2,
+  "total_achados": 2,
+  "achados": [
+    { "linha": 2, "tipo": "NIF_EXPOSTO" },
+    { "linha": 2, "tipo": "EMAIL_EXPOSTO" }
+  ]
+}`,
+      },
     ],
   },
 };

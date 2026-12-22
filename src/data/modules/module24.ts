@@ -207,6 +207,20 @@ LIMIT 10;`,
       relatedTechnologies: [
         { name: 'Flyway / Liquibase / pgBackRest / Percona XtraBackup', relationship: 'Automação de migrações e backups físicos PITR.' },
       ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Armadilha clássica no SQL Server: evitar `WITH (NOLOCK)` em relatórios oficiais',
+          content:
+            '`NOLOCK` permite *dirty reads*, linhas duplicadas ou em falta durante *page splits*. Em produção, ative **READ_COMMITTED_SNAPSHOT (RCSI)** a nível da base de dados para leituras consistentes sem bloquear escritas.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Regra de ouro para PostgreSQL e MySQL em produção',
+          content:
+            'No PostgreSQL monitorize `age(relfrozenxid)` e mantenha `autovacuum` saudável; no MySQL mantenha `innodb_flush_log_at_trx_commit = 1` e `sync_binlog = 1` para evitar perda silenciosa de transações após falha de energia.',
+        },
+      ],
       summary: [
         'SQL Server, MySQL e PostgreSQL exigem rotinas próprias de memória, concorrência, backups PITR e segurança — mas partilham os mesmos pilares de modelação limpa e menor privilégio.',
       ],
@@ -333,6 +347,29 @@ WHERE pedido_id IN (
     LIMIT 5000
 );`,
         },
+        {
+          title: 'Diagnóstico Multi-Motor — Top Queries Lentas & Índices Não Usados',
+          language: 'sql',
+          explanation:
+            'Consultas de leitura segura para identificar rapidamente os maiores consumidores de tempo/I/O em PostgreSQL e SQL Server.',
+          code: `-- PostgreSQL: Top 5 queries por tempo acumulado (extensao pg_stat_statements)
+SELECT calls,
+       ROUND(total_exec_time::numeric, 1) AS total_ms,
+       ROUND(mean_exec_time::numeric, 2)  AS media_ms,
+       LEFT(query, 90) AS query_resumo
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 5;
+
+-- SQL Server: Top 5 indices candidatos a revisao por excesso de escrita sem leitura
+SELECT TOP 5 OBJECT_NAME(s.object_id) AS tabela, i.name AS indice,
+       s.user_seeks, s.user_scans, s.user_updates
+FROM sys.dm_db_index_usage_stats s
+JOIN sys.indexes i ON s.object_id = i.object_id AND s.index_id = i.index_id
+WHERE s.database_id = DB_ID() AND i.is_primary_key = 0
+  AND (s.user_seeks + s.user_scans) = 0 AND s.user_updates > 1000
+ORDER BY s.user_updates DESC;`,
+        },
       ],
       comparisonTable: {
         title: 'Matriz de Diagnóstico de Desempenho em Bases de Dados',
@@ -360,6 +397,20 @@ WHERE pedido_id IN (
       ],
       relatedTechnologies: [
         { name: 'Flyway · Liquibase · PgBouncer · pt-query-digest', relationship: 'Versionamento de migrações, pooling e análise de queries.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Nunca execute `ALTER TABLE` destrutivo no mesmo deploy do código novo',
+          content:
+            'Renomear ou apagar colunas diretamente quebra instâncias antigas durante rollouts e impede rollback imediato. Separe sempre em **Expand** (adiciona novo campo), **Backfill/Dual-write** e **Contract** (limpa antigo numa release posterior).',
+        },
+        {
+          variant: 'note',
+          title: 'Connection Pooling evita colapso sob picos de tráfego',
+          content:
+            'Em aplicações web ou APIs contentorizadas que escalam horizontalmente, utilize **PgBouncer** (PostgreSQL) ou pools bem dimensionados na aplicação para evitar abrir centenas de sessões ociosas simultâneas no SGBD.',
+        },
       ],
       summary: [
         'Combine migrações aditivas Expand-and-Contract com medição objetiva de planos de execução, queries SARGable e indexação equilibrada.',
@@ -499,6 +550,34 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')" || exit 1
 CMD ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]`,
         },
+        {
+          title: 'docker-compose.prod.yaml — Hardening Runtime (Read-Only & Caps)',
+          language: 'yaml',
+          explanation:
+            'Aplica defesa em profundidade a contentores de produção: sistema de ficheiros só de leitura, remoção de capabilities Linux e limites explícitos de memória/CPU.',
+          code: `services:
+  api-publica:
+    image: registry.entidade.pt/portal-api:2026.12.1
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "1.0"
+    mem_limit: 512m
+    environment:
+      APP_ENV: production
+    ports:
+      - "127.0.0.1:8000:8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"`,
+        },
       ],
       comparisonTable: {
         title: 'Deploy Manual vs. Azure DevOps CI/CD + Docker',
@@ -525,6 +604,20 @@ CMD ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "
       ],
       relatedTechnologies: [
         { name: 'Azure Key Vault · Trivy · Docker Compose · GitHub Actions', relationship: 'Gestão de segredos, scan de imagens e orquestração.' },
+      ],
+      callouts: [
+        {
+          variant: 'best-practice',
+          title: 'Segregação de ambientes e aprovações no Azure DevOps',
+          content:
+            'Use **Variable Groups** ligados a **Azure Key Vault** por ambiente (`dev`, `qa`, `prod`) e ative *Required Reviewers* + *Branch Check* (`refs/heads/main`) no Environment `producao-ap` para trilho de auditoria completo.',
+        },
+        {
+          variant: 'warning',
+          title: 'Nunca monte `/var/run/docker.sock` em contentores expostos à web',
+          content:
+            'Acesso ao socket Docker equivale a privilégio `root` sobre o servidor anfitrião. Reserve-o apenas para agentes de gestão/CI devidamente isolados.',
+        },
       ],
       summary: [
         'Git + Azure DevOps Pipelines + Docker multi-stage formam a espinha dorsal de entregas rápidas, seguras e auditáveis.',
@@ -698,6 +791,20 @@ Get-WebAppPoolState -Name $poolName`,
       ],
       relatedTechnologies: [
         { name: 'Windows Admin Center · Ansible · Nginx · Failover Clustering', relationship: 'Gestão centralizada, automação e alta disponibilidade.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Checkpoints / Snapshots Hyper-V NÃO são backups',
+          content:
+            'Snapshots residem no mesmo storage da VM e provocam crescimento de ficheiros `.avhdx` e perda de performance de disco se ficarem abertos semanas. Utilize-os apenas como rede rápida pré-patch e elimine em < 48–72 horas.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Patching coordenado Linux & Windows Server',
+          content:
+            'Mantenha janelas mensais de manutenção com inventário prévio, validação de espaço em disco (`/boot`, `/var`, `C:\\`), backup recente verificado e verificação pós-reboot dos serviços (`systemctl --failed` / `Get-Service`).',
+        },
       ],
       summary: [
         'A base sólida de deployment assenta em VMs Hyper-V padronizadas, serviços Linux (`systemd` + Nginx) endurecidos e Windows Server (IIS + PowerShell) automatizado.',
@@ -873,6 +980,20 @@ print(sanitizar_para_log("Pedido do cidadao maria.silva@exemplo.pt NIF 212345678
       ],
       relatedTechnologies: [
         { name: 'OWASP ZAP · Trivy · Semgrep · ISO/IEC 27001 · QNRCS', relationship: 'Verificação automática e referenciais normativos.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Prazo legal de 72 horas para notificação de violação de dados (Art. 33.º RGPD)',
+          content:
+            'Mantenha sempre um *playbook* de resposta a incidentes pronto com contactos do Encarregado de Proteção de Dados (EPD), equipa CSIRT/CNCS e capacidade de reconstruir rapidamente que dados e titulares foram afetados a partir de logs centralizados.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Mascaramento automático na fonte',
+          content:
+            'Configure filtros nos loggers e middleware API para nunca gravar passwords, tokens `Authorization`, cookies de sessão, NIF, CC ou IBAN em claro — nem em ambiente de Qualidade.',
+        },
       ],
       summary: [
         'Segurança aplicacional sólida (anti-SQLi, anti-IDOR, SAST/SCA) e Privacy by Design (minimização, mascaramento de logs, retenção e prontidão 72h) são indissociáveis em serviços públicos.',
@@ -1070,6 +1191,20 @@ print(prever_proxima_semana(historico_pedidos))`,
       ],
       relatedTechnologies: [
         { name: 'FastAPI · Pydantic · RAG / pgvector · Scikit-Learn · EU AI Act', relationship: 'Integração segura, grounding documental, previsão tabular e conformidade.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Art. 22.º RGPD & Sistemas de Alto Risco (EU AI Act)',
+          content:
+            'Na Administração Pública, decisões com efeito jurídico ou impacto significativo (ex.: atribuição de apoios, admissões, avaliação de risco social) **não podem ser puramente automatizadas**: exigem revisão humana significativa, explicabilidade, avaliação de impacto (AIPD/DPIA) e via clara de contestação.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Regra prática de seleção: ML tabular vs. LLM',
+          content:
+            'Use **ML tabular explicável** (ex.: Regressão Logística, LightGBM, séries temporais) para **análise preditiva** numérica; reserve **LLMs + RAG** para síntese, triagem textual e assistentes virtuais com citação obrigatória de fontes oficiais.',
+        },
       ],
       summary: [
         'A IA na Administração Pública entrega valor sustentável quando combina APIs governadas (filtro RGPD + citações + limites) nos 4 casos — automatização, assistentes, apoio à decisão e previsão — sempre com supervisão humana.',

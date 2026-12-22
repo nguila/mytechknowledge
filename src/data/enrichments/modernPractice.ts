@@ -313,4 +313,30 @@ export const MODERN_PRACTICE_BY_MODULE: Record<string, ModernPracticeSummary> = 
       'Conceder permissões de escrita/contenção autónoma ao agente sem aprovação humana explícita nem proteção de contas Break-Glass e ativos Tier 0.',
     ],
   },
+  'engenharia-publica-db-devops-seg-ai': {
+    dayToDayContext:
+      'Equipas técnicas na Administração Pública gerem hoje ambientes híbridos combinando SQL Server, MySQL e PostgreSQL com migrações sem downtime (Expand/Contract), Azure DevOps YAML + Docker não-root, virtualização Hyper-V e servidores Linux/Windows Server automatizados, tudo sob controlo rigoroso OWASP, RGPD, NIS2/QNRCS e governança do Regulamento Europeu de IA (AI Act).',
+    modernTrends: [
+      'Migrações versionadas (Flyway/Liquibase/EF Migrations) e tuning contínuo com Query Store, Performance Schema e pg_stat_statements.',
+      'Pipelines Azure DevOps YAML com Quality Gates bloqueantes (SAST, SCA, scan de imagens Trivy e aprovações por Environment).',
+      'Integração segura de APIs de IA através de gateways internos com mascaramento PII/RGPD, RAG citável e revisão humana obrigatória (Human-in-the-Loop).',
+    ],
+    commonPitfalls: [
+      'Manter snapshots/checkpoints Hyper-V abertos semanas em produção achando que substituem backups testados e imutáveis.',
+      'Enviar dados pessoais identificáveis (NIF, CC, IBAN, processos clínicos/académicos) em claro para APIs externas de IA ou deixar decisões administrativas sem revisão humana.',
+    ],
+  },
+  'engenharia-publica-software-webservices': {
+    dayToDayContext:
+      'Projetos de desenvolvimento e integração combinam aplicações MVC modernas e legadas (Spring Boot, PHP/Laravel, ASP.NET Core, Django/Flask) com frontends acessíveis (WCAG 2.1 AA), contratos API-First (OpenAPI 3.1 / WSDL), testes automatizados de regressão no SoapUI e autenticação federada OAuth 2.0/OIDC com JWT.',
+    modernTrends: [
+      'Conceção API-First com OpenAPI 3.1, linting automático (Spectral) e mocks imediatos (WireMock) para desbloquear desenvolvimento paralelo.',
+      'Interoperabilidade aberta com plataformas públicas e académicas (OOAPI, iAP, Autenticação.Gov) seguindo o princípio europeu Once-Only.',
+      'Substituição de fluxos OAuth2 legados (Implicit/ROPC) por Authorization Code + PKCE (utilizadores) e Client Credentials + mTLS (M2M) com JWT de vida curta.',
+    ],
+    commonPitfalls: [
+      'Aceitar XML/SOAP de terceiros sem desativar entidades externas (vulnerabilidade XXE) ou renderizar dados no browser com innerHTML (XSS).',
+      'Validar JWT apenas descodificando Base64 sem verificar assinatura criptográfica via JWKS, emissor (iss), audiência (aud), expiração (exp) e scope.',
+    ],
+  },
 };

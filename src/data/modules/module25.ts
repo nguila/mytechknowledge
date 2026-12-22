@@ -157,6 +157,20 @@ persistindo registos e historico de estados em base relacional ACID.
         { name: 'C4 Model & Mermaid', relationship: 'Diagramas arquiteturais versionados em texto no repositório Git.' },
         { name: 'Git / Azure Boards / Jira', relationship: 'Gestão de backlog, user stories e rastreabilidade até aos commits.' },
       ],
+      callouts: [
+        {
+          variant: 'best-practice',
+          title: 'Definition of Done (DoD) técnica antes de fechar qualquer User Story',
+          content:
+            'Uma tarefa só está concluída quando tem: critérios de aceitação testados, revisão de código (PR aprovado), zero erros de lint/build, logs sem dados pessoais (RGPD), documentação OpenAPI/ADR atualizada e plano de rollback claro.',
+        },
+        {
+          variant: 'warning',
+          title: 'Evite microsserviços prematuros em equipas pequenas',
+          content:
+            'Comece por um **Monólito Modular** com fronteiras claras por domínio. Partir em dezenas de microsserviços no início introduz latência de rede, consistência eventual e overhead operacional difícil de sustentar.',
+        },
+      ],
       summary: [
         'Planear bem requisitos, modelo de domínio, contratos e decisões arquiteturais é o maior multiplicador de qualidade e velocidade no desenvolvimento de software.',
       ],
@@ -349,6 +363,30 @@ def criar_pedido():
     _NEXT_ID += 1
     return jsonify(pedido), 201`,
         },
+        {
+          title: 'iv-b. Python (Django MTV = MVC) — Model, Serializer e View REST',
+          language: 'python',
+          explanation:
+            'Mostra o padrão MTV do Django (Model -> View/Controller -> Template/JSON) com ORM seguro e validação automática via Django REST Framework.',
+          code: `# models.py (Model)
+from django.db import models
+
+class Pedido(models.Model):
+    numero_processo = models.CharField(max_length=32, unique=True)
+    servico = models.CharField(max_length=60)
+    estado = models.CharField(max_length=20, default="SUBMETIDO")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+# views.py (Controller no padrao MVC)
+# from rest_framework.decorators import api_view
+# from rest_framework.response import Response
+# @api_view(["POST"])
+# def criar_pedido(request):
+#     serializer = PedidoSerializer(data=request.data)
+#     serializer.is_valid(raise_exception=True)
+#     serializer.save()
+#     return Response(serializer.data, status=201)`,
+        },
       ],
       comparisonTable: {
         title: 'Comparativo Técnico dos 4 Ecossistemas Backend',
@@ -376,6 +414,20 @@ def criar_pedido():
       relatedTechnologies: [
         { name: 'Maven / Composer / NuGet / uv-pip', relationship: 'Gestores de dependências e ficheiros de lock reprodutíveis.' },
         { name: 'Flyway / Alembic / EF Migrations', relationship: 'Evolução versionada e auditável de esquemas de base de dados.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Nunca exponha Entidades ORM diretamente nem ative DEBUG em produção',
+          content:
+            'Use sempre **DTOs / ViewModels / Serializers** explícitos para evitar *Mass Assignment* (ex.: utilizador enviar `"role":"ADMIN"` no JSON) e fuga acidental de colunas internas. Garanta `APP_DEBUG=false` (Laravel), `DEBUG=False` (Django) e `ASPNETCORE_ENVIRONMENT=Production`.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Mesma disciplina de segurança em todas as linguagens',
+          content:
+            'Queries parametrizadas (JPA/EF Core/PDO prepared/Django ORM), validação de entrada no servidor, timeout nas chamadas externas e migrações versionadas aplicam-se igualmente em Java, PHP, C# e Python.',
+        },
       ],
       summary: [
         'O padrão MVC/Camadas é universal: dominar o seu equivalente em Java, PHP/Laravel, C#/ASP.NET Core e Python (Django/Flask) permite conceber e manter qualquer backend institucional.',
@@ -495,6 +547,41 @@ export function mostrarMensagem(elemento, texto) {
   elemento.textContent = texto;
 }`,
         },
+        {
+          title: 'iii. React + TypeScript — Componente com Estados Loading, Erro & Vazio',
+          language: 'text',
+          explanation:
+            'Exemplo idiomático de componente SPA moderno consumindo `/ooapi/courses` com cancelamento (`AbortController`), tipagem estrita e acessibilidade (`role="alert"` / `aria-busy`).',
+          code: `import { useEffect, useState } from 'react';
+
+interface Course { courseId: string; code: string; name: string; ects: number; }
+
+export function CourseCatalog() {
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/ooapi/courses', { signal: controller.signal })
+      .then((res) => { if (!res.ok) throw new Error(\`HTTP \${res.status}\`); return res.json(); })
+      .then((data) => setCourses(data.items ?? []))
+      .catch((err) => { if (err.name !== 'AbortError') setError(err.message); })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, []);
+
+  if (loading) return <p aria-busy="true">A carregar cursos...</p>;
+  if (error) return <p role="alert">Erro ao carregar: {error}</p>;
+  if (courses.length === 0) return <p>Sem cursos disponiveis.</p>;
+
+  return (
+    <ul>
+      {courses.map((c) => <li key={c.courseId}>{c.code} — {c.name} ({c.ects} ECTS)</li>)}
+    </ul>
+  );
+}`,
+        },
       ],
       comparisonTable: {
         title: 'Comparação Prática: Vanilla JS vs. React vs. Vue vs. Angular',
@@ -524,6 +611,20 @@ export function mostrarMensagem(elemento, texto) {
       relatedTechnologies: [
         { name: 'TypeScript & Vite', relationship: 'Tipagem estática sobre ES6+ e build rápido de aplicações frontend.' },
         { name: 'WCAG 2.1 AA / Lighthouse', relationship: 'Auditorias de acessibilidade, desempenho e boas práticas web.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'XSS no Frontend: evite `innerHTML` e `dangerouslySetInnerHTML`',
+          content:
+            'Inserir strings não sanitizadas no DOM abre a porta a roubo de sessão e alteração da página. Prefira `textContent`, escape nativo de templates (React/Vue/Blade/Jinja2) e um cabeçalho **Content-Security-Policy (CSP)** restritivo.',
+        },
+        {
+          variant: 'note',
+          title: 'Acessibilidade é obrigatória em portais públicos (WCAG 2.1 AA)',
+          content:
+            'Assegure contraste >= 4.5:1, etiquetas `<label>` associadas a cada input, foco visível por teclado e mensagens de estado com `aria-live="polite"` / `role="alert"`.',
+        },
       ],
       summary: [
         'Dominar HTML5 semântico, CSS3 Grid/Flex e JS ES6+ com fetch seguro prepara a base sólida para tirar máximo partido de React, Vue ou Angular.',
@@ -621,6 +722,29 @@ def consultar_pedido_rest(base_url: str, pedido_id: int, token: str, timeout_s: 
     except urllib.error.URLError as exc:
         raise RuntimeError(f"Falha de ligacao ao servico: {exc.reason}") from exc`,
         },
+        {
+          title: 'SOAP — Estrutura de `SOAP Fault` e Contrato WSDL/XSD Mínimo',
+          language: 'text',
+          explanation:
+            'Mostra como o produtor SOAP comunica um erro estruturado (`Fault`) e os blocos essenciais de um ficheiro WSDL (`types`, `message`, `portType`, `binding`, `service`).',
+          code: `<!-- Resposta de erro padronizada SOAP 1.1 Fault (HTTP 500) -->
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+  <soapenv:Body>
+    <soapenv:Fault>
+      <faultcode>soapenv:Client</faultcode>
+      <faultstring>Numero de processo invalido</faultstring>
+      <detail><codigoErro>PROC_422</codigoErro></detail>
+    </soapenv:Fault>
+  </soapenv:Body>
+</soapenv:Envelope>
+
+<!-- Blocos estruturais de um WSDL (contrato formal) -->
+<!-- <types>    : schema XSD dos pedidos e respostas         -->
+<!-- <message>  : associacao de mensagens Input / Output      -->
+<!-- <portType> : operacoes expostas pelo servico             -->
+<!-- <binding>  : protocolo HTTP + estilo document/literal    -->
+<!-- <service>  : URL final (soap:address location="...")     -->`,
+        },
       ],
       comparisonTable: {
         title: 'REST (JSON) vs. SOAP (WSDL/XML)',
@@ -651,6 +775,20 @@ def consultar_pedido_rest(base_url: str, pedido_id: int, token: str, timeout_s: 
       relatedTechnologies: [
         { name: 'Zeep / SoapClient / Apache CXF / CoreWCF', relationship: 'Bibliotecas padrão para consumir/produzir SOAP com WSDL.' },
         { name: 'HTTPX / RestClient / HttpClient', relationship: 'Clientes REST modernos com suporte a timeouts e pooling.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'Vulnerabilidade crítica em XML/SOAP: XXE (XML External Entity)',
+          content:
+            'Parsers XML mal configurados permitem ler ficheiros locais do servidor (`/etc/passwd`) ou efetuar SSRF. Desative DTDs e entidades externas sempre (`defusedxml` em Python, `DtdProcessing.Prohibit` em .NET, `disallow-doctype-decl` em Java).',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Idempotência em integrações críticas',
+          content:
+            'Em operações de submissão/pagamento, exija o cabeçalho `Idempotency-Key` no REST ou chave única de negócio no SOAP para que um *retry* automático após timeout nunca duplique o registo.',
+        },
       ],
       summary: [
         'Um integrador eficaz produz e consome tanto APIs RESTful leves como serviços SOAP baseados em WSDL/XSD com resiliência e proteção contra XXE.',
@@ -794,6 +932,17 @@ $.estado
 # 4) Property Transfer (REST -> passo seguinte)
 Source: $.id   -->   Target: TestCase Property "pedidoId"`,
         },
+        {
+          title: 'Executar Suite SoapUI em CI & Validar Contrato OpenAPI (Spectral)',
+          language: 'bash',
+          explanation:
+            'Automatiza a validação do contrato OpenAPI antes do build e executa uma `TestSuite` SoapUI em modo headless gerando relatórios JUnit XML.',
+          code: `# 1) Lint ao contrato OpenAPI 3.1 (deteta erros e desvios de estilo)
+npx --yes @stoplight/spectral-cli lint openapi.yaml
+
+# 2) Executar projeto SoapUI em CI (gerar relatorio JUnit XML)
+# testrunner.sh -s"SuitePedidos" -r -j -f ./reports/soapui pedidos-soapui-project.xml`,
+        },
       ],
       comparisonTable: {
         title: 'SoapUI vs. Postman vs. Bruno / Swagger UI',
@@ -821,6 +970,20 @@ Source: $.id   -->   Target: TestCase Property "pedidoId"`,
       relatedTechnologies: [
         { name: 'Spectral / Redocly', relationship: 'Linting automático de especificações OpenAPI.' },
         { name: 'Swagger UI / Springdoc / Swashbuckle', relationship: 'Geração de documentação interativa em Java, .NET e Python.' },
+      ],
+      callouts: [
+        {
+          variant: 'best-practice',
+          title: 'Use MockServices no SoapUI/WireMock desde o primeiro sprint',
+          content:
+            'Simular os endpoints a partir do WSDL ou `openapi.yaml` permite à equipa frontend/consumidora desenvolver e testar cenários de erro (`422`, `500`, `timeout`) sem esperar pela conclusão do backend parceiro.',
+        },
+        {
+          variant: 'warning',
+          title: 'Higiene de projetos SoapUI no Git',
+          content:
+            'Nunca grave passwords, tokens `Bearer` ou NIFs reais dentro dos ficheiros `*-soapui-project.xml`. Utilize propriedades externas injetadas por variáveis de ambiente no pipeline CI.',
+        },
       ],
       summary: [
         'OpenAPI/Swagger garante clareza contratual em APIs RESTful; SoapUI assegura validação funcional, de schema e de integração em SOAP e REST.',
@@ -930,6 +1093,22 @@ if __name__ == "__main__":
     validate_jwt_claims(sample, "https://idp.entidade.pt/realms/ap", "ooapi-gateway", "ooapi:courses:read")
     print("Claims JWT validas com sucesso.")`,
         },
+        {
+          title: 'OAuth 2.0 Client Credentials (M2M) — Obter Access Token para OOAPI',
+          language: 'bash',
+          explanation:
+            'Exemplo padrão para comunicação servidor-a-servidor sem utilizador humano: autentica o cliente no IdP (Keycloak/Entra ID) e invoca a API OOAPI com o token recebido.',
+          code: `# 1) Pedir access_token ao Authorization Server (variaveis fora do Git!)
+TOKEN=$(curl -sS -X POST "$IDP_TOKEN_URL" \\
+  -H "Content-Type: application/x-www-form-urlencoded" \\
+  -d "grant_type=client_credentials" \\
+  -d "client_id=$OAUTH_CLIENT_ID" \\
+  -d "client_secret=$OAUTH_CLIENT_SECRET" \\
+  -d "scope=ooapi:courses:read" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+# 2) Invocar endpoint protegido OOAPI com o JWT Bearer
+curl -sS -H "Authorization: Bearer $TOKEN" "$OOAPI_BASE_URL/courses?pageSize=20&pageNumber=1"`,
+        },
       ],
       comparisonTable: {
         title: 'Escolha de Fluxo OAuth 2.0 por Cenário',
@@ -957,6 +1136,20 @@ if __name__ == "__main__":
       relatedTechnologies: [
         { name: 'Keycloak / Microsoft Entra ID / Autenticação.Gov', relationship: 'Provedores OAuth 2.0 / OIDC / SAML2 para identidade institucional.' },
         { name: 'OpenAPI 3.1 + OOAPI Specification', relationship: 'Modelos oficiais de contratos para interoperabilidade aberta.' },
+      ],
+      callouts: [
+        {
+          variant: 'warning',
+          title: 'O Payload JWT NÃO é cifrado (apenas assinado)',
+          content:
+            'Qualquer pessoa que intercebe um JWT pode descodificar o Base64URL e ler o conteúdo. **Nunca** inclua passwords, segredos, NIF ou dados clínicos nas claims; guarde apenas identificadores internos, `iss`, `aud`, `exp`, `roles` e `scope`.',
+        },
+        {
+          variant: 'best-practice',
+          title: 'Validação completa de assinatura via JWKS',
+          content:
+            'Em produção, obtenha e faça cache das chaves públicas em `/.well-known/openid-configuration` -> `jwks_uri`, fixe algoritmos permitidos (`RS256`/`ES256`) e rejeite imediatamente tokens com `alg: none` ou expirados.',
+        },
       ],
       summary: [
         'Combinar padrões abertos de interoperabilidade (como OOAPI e OpenAPI) com autorização OAuth 2.0 e validação rigorosa de JWT garante integrações públicas seguras, escaláveis e sustentáveis.',
